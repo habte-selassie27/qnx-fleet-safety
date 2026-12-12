@@ -13,5 +13,12 @@
 #define FLEET_SLOW_M 1.00
 #define UPSTREAM_CONTACT_M 0.50
 #define UPSTREAM_NEAR_M 1.00
+/* Fixed keep-out zones, measured from a robot's reported centre to the nearest edge of a
+ * rack, machine or storage pallet footprint. STOP: the host broke its own 0.38 m planning
+ * clearance (planned motion stays at or beyond 0.42 m). SLOW: a speed limit band wide enough
+ * (12 cm, about three 50 ms steps at full speed) for half speed to apply before the STOP line.
+ * Normal docking at storage pallets enters it briefly. Head-on chassis contact begins below 0.31 m. */
+#define FLEET_KEEPOUT_SLOW_M 0.50
+#define FLEET_KEEPOUT_STOP_M 0.38
 
 #endif

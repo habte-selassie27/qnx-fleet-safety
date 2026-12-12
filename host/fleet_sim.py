@@ -22,9 +22,11 @@ import time
 import zlib
 
 if __package__:
-    from .warehouse import EPSILON, INTERSECTION_ENTRY, STAGING as WAREHOUSE_POSITIONS, Warehouse
+    from .warehouse import (EPSILON, INTERSECTION_ENTRY, STAGING as WAREHOUSE_POSITIONS, Warehouse,
+                            nearest_obstacle_point, obstacle_distance)
 else:
-    from warehouse import EPSILON, INTERSECTION_ENTRY, STAGING as WAREHOUSE_POSITIONS, Warehouse
+    from warehouse import (EPSILON, INTERSECTION_ENTRY, STAGING as WAREHOUSE_POSITIONS, Warehouse,
+                           nearest_obstacle_point, obstacle_distance)
 
 LOG = logging.getLogger("fleet-sim")
 HEADER = struct.Struct("!4sBBBBQQQ")
@@ -35,12 +37,59 @@ LEASE_NS = 150_000_000
 SESSION_RETRY_NS = 500_000_000
 GUARD_STOP = b"FLET-GUARD-STOP"
 OK, SLOW, STOP = range(3)
-SCENARIOS = ("full", "normal", "congestion", "obstacle", "telemetry", "battery", "supervisor", "estop")
+SCENARIOS = ("full", "normal", "congestion", "obstacle", "blocked", "keepout", "telemetry", "battery", "supervisor",
+             "estop")
 CONFIG = Path(__file__).resolve().parents[1] / "target/include/fleet_config.h"
 SAFETY = {name: float(value) for name, value in re.findall(
-    r"^#define (FLEET_(?:STOP_M|SLOW_M|BATTERY_STOP)|UPSTREAM_CONTACT_M) ([\d.]+)$",
+    r"^#define (FLEET_(?:STOP_M|SLOW_M|BATTERY_STOP|KEEPOUT_SLOW_M|KEEPOUT_STOP_M)|UPSTREAM_CONTACT_M) ([\d.]+)$",
     CONFIG.read_text(), re.MULTILINE,
 )}
+
+
+# Fresh QNX decisions that permit motion. A docking speed limit is not a stop.
+MOTION_PERMITTED = ("ALL OK", "KEEP-OUT SPEED LIMIT")
+KEEPOUT_ROBOT = 4  # Default: the keep-out scenario injects a host planner fault into R05.
+KEEPOUT_FAULT_TICK = 120
+KEEPOUT_RELEASE_TICKS = 40  # Simulated operator repositions the stopped robot after 2 s.
+CHASSIS_HALF_LENGTH = .31  # Displayed .62 m chassis; head-on contact below this centre distance.
+
+
+def reason(status, commands, positions, previous=None):
+    """Host-side label for a QNX SLOW/STOP. The wire carries only the command, so the host
+    recomputes which configured condition explains it: robot separation or a fixed keep-out zone."""
+    if status not in ("COLLISION SLOW", "COLLISION STOP"):
+        return status
+    level = max(commands)
+    separation = SAFETY["FLEET_STOP_M"] if level == STOP else SAFETY["FLEET_SLOW_M"]
+    keepout = SAFETY["FLEET_KEEPOUT_STOP_M"] if level == STOP else SAFETY["FLEET_KEEPOUT_SLOW_M"]
+    flagged = [index for index, command in enumerate(commands) if command == level]
+    if any(min((dist(positions[index], other) for j, other in enumerate(positions) if j != index),
+               default=99) < separation for index in flagged):
+        return status
+    if any(obstacle_distance(positions[index]) < keepout for index in flagged):
+        return "KEEP-OUT STOP" if level == STOP else "KEEP-OUT SPEED LIMIT"
+    # A reply can lag a scripted reposition or a docking step by one cycle; keep the explained reason.
+    if previous == ("KEEP-OUT STOP" if level == STOP else "KEEP-OUT SPEED LIMIT"):
+        return previous
+    return status
+
+
+@dataclass
+class KeepoutFault:
+    robot: int
+    origin: tuple
+    heading: float
+    target: tuple
+    started: int
+    start_distance: float = 0.0
+    last_command: int = OK
+    slow_distance: float | None = None
+    crossing_command: int | None = None
+    stopped: int | None = None
+    released: int | None = None
+    resumed: bool = False
+    closest: float = 99.0
+    stop_distance: float | None = None
 
 
 def frame_packet(session, sequence, positions, moving, batteries=None):
@@ -207,12 +256,54 @@ class Walkthrough:
                 self.blackout_ns = now
             if self.watchdog_ms is None and status == "WATCHDOG":
                 self.watchdog_ms = (now - self.blackout_ns) / 1e6
-            if self.watchdog_ms is not None and guard_seen and latched and status == "ALL OK":
+            if self.watchdog_ms is not None and guard_seen and latched and status in MOTION_PERMITTED:
                 self.delivered_at_recovery = sum(robot.deliveries for robot in warehouse.robots)
                 self.enter(5, tick)
 
 
-def simulate(transport, guard, duration, fault=None, *, scenario="full", capture=None, pause_file=None, seed=None):
+def keepout_step(warehouse, fault, tick, commands, requests, dt, robot_index=KEEPOUT_ROBOT,
+                 fault_tick=KEEPOUT_FAULT_TICK):
+    """Inject a host planner fault: drive one robot at full speed toward its nearest fixed obstacle
+    with the host's own clearance check disabled, so only the QNX keep-out can stop it. Records the
+    clearance at the first applied SLOW, the command applied on the step that crossed the STOP line,
+    and the closest clearance. A simulated operator then repositions the stopped robot."""
+    robot = warehouse.robots[robot_index]
+    stop_m = SAFETY["FLEET_KEEPOUT_STOP_M"]
+    if fault is None:
+        if tick != fault_tick:
+            return None, requests
+        fault = KeepoutFault(robot_index, robot.position, robot.heading, nearest_obstacle_point(robot.position),
+                             tick, obstacle_distance(robot.position))
+        warehouse.planner_fault = robot_index
+        LOG.info("Injected host planner fault: R%02d at (%.2f, %.2f) drives at the obstacle %.3f m away, "
+                 "host clearance disabled", robot_index + 1, *robot.position, fault.start_distance)
+    clearance = obstacle_distance(robot.position)
+    fault.closest = min(fault.closest, clearance)
+    if fault.released is None:
+        if fault.crossing_command is None and clearance < stop_m:
+            # The position now reflects the step integrated with last tick's command.
+            fault.crossing_command = fault.last_command
+        if fault.slow_distance is None and commands[robot_index] == SLOW:
+            fault.slow_distance = clearance
+        if fault.stopped is None and commands[robot_index] == STOP and clearance < stop_m:
+            fault.stopped, fault.stop_distance = tick, clearance
+        fault.last_command = commands[robot_index]
+        if fault.stopped is not None and tick >= fault.stopped + KEEPOUT_RELEASE_TICKS:
+            robot.position, robot.heading = fault.origin, fault.heading
+            warehouse.planner_fault = None
+            fault.released = tick
+            LOG.info("operator repositioned R%02d outside the keep-out zone", robot_index + 1)
+            return fault, requests
+        requests = list(requests)
+        requests[robot_index] = warehouse.steer(robot, fault.target, dt, .85)
+    elif not fault.resumed and commands[robot_index] != STOP:
+        # Released from STOP; the reposition point may still be inside the speed-limit band.
+        fault.resumed = True
+        LOG.info("R%02d released by QNX after the reposition (%s)", robot_index + 1, ("OK", "SLOW")[commands[robot_index]])
+    return fault, requests
+
+def simulate(transport, guard, duration, fault=None, *, scenario="full", capture=None, pause_file=None, seed=None,
+             keepout_fault=(KEEPOUT_ROBOT, KEEPOUT_FAULT_TICK)):
     now = time.monotonic_ns()
     start = now
     deadline = start
@@ -222,7 +313,7 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
     recovered = False
     guard_seen = False
     latched_after_restart = False
-    warehouse = Warehouse(seed, obstacle_demo=scenario == "obstacle")
+    warehouse = Warehouse(seed, obstacle_demo=scenario == "obstacle", blocked_demo=scenario == "blocked")
     LOG.info("Floor package seed: %d", warehouse.seed)
     moving = [False] * len(warehouse.robots)
     batteries = [80] * len(warehouse.robots)
@@ -237,6 +328,7 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
     telemetry_paused = False
     previous_held = False
     reported_obstacle = False
+    keepout = None
     tick = 0
     frame = 0
     while tick < round(duration * 1e9 / PERIOD_NS):
@@ -274,6 +366,7 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
         if not telemetry_paused:
             link.publish(transport, now, positions, moving, batteries)
         commands, status = link.output(now)
+        status = reason(status, commands, positions, previous)
         if scenario == "battery" and status == "COLLISION STOP" and commands[-1] == STOP:
             status = "LOW BATTERY STOP"
         if walkthrough:
@@ -286,10 +379,22 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
         elif collision_demo and tick < 80:
             conflict = "approach"
         requests = warehouse.requests(commands, held, tick * dt, dt, conflict)
-        if warehouse.obstacle_event and not reported_obstacle:
-            LOG.info("Obstacle replan robot=%d waypoints=%d",
-                     warehouse.obstacle_event["robot"] + 1, len(warehouse.obstacle_event["route"]))
+        event = warehouse.obstacle_event
+        if event and not reported_obstacle:
+            if event["blocked"]:
+                LOG.info("Obstacle blocks robot=%d with %s on board: no alternative route, waiting",
+                         event["robot"] + 1, event["package"])
+            else:
+                LOG.info("Obstacle replan robot=%d waypoints=%d", event["robot"] + 1, len(event["route"]))
             reported_obstacle = True
+        if warehouse.cleared_now:
+            # Scripted simulated operator action, like the walkthrough's repositioning.
+            LOG.info("operator cleared the blocking pallet after %.1f s of waiting", event["cleared"] - event["at"])
+        if event and event["blocked"] and event["replanned"] is not None and reported_obstacle != "replanned":
+            LOG.info("Blocked robot=%d replanned waypoints=%d", event["robot"] + 1, len(event["route"]))
+            reported_obstacle = "replanned"
+        if scenario == "keepout" and not held:
+            keepout, requests = keepout_step(warehouse, keepout, tick, commands, requests, dt, *keepout_fault)
         policy_us = (time.perf_counter_ns() - policy_start) / 1e3
         headings = [robot.heading for robot in warehouse.robots]
         inventory = warehouse.inventory() if capture else None
@@ -347,7 +452,7 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
         seen.add(status)
         if guard_seen and status == "MANUAL E-STOP":
             latched_after_restart = True
-        if guard_seen and status == "ALL OK":
+        if guard_seen and status in MOTION_PERMITTED:
             if fault and not latched_after_restart:
                 raise RuntimeError("motion resumed before verifying the latched stop")
             recovered = True
@@ -371,6 +476,29 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
                 mission.id == event["package"] and mission.storage_slot for mission in warehouse.missions):
             raise RuntimeError("Blocked-aisle scenario did not replan and store its original package")
         LOG.info("Obstacle delivery verified: %s", event["package"])
+    if scenario == "keepout":
+        if keepout:
+            crossing = ("OK full speed", "SLOW half speed", "STOP")[keepout.crossing_command] \
+                if keepout.crossing_command is not None else "not crossed"
+            LOG.info("Keep-out measurement: robot=R%02d start=%.3f m first_slow=%s stop_line_crossed_under=%s "
+                     "stopped_at=%s closest=%.3f m released=%s", keepout.robot + 1, keepout.start_distance,
+                     "none" if keepout.slow_distance is None else f"{keepout.slow_distance:.3f} m", crossing,
+                     "none" if keepout.stop_distance is None else f"{keepout.stop_distance:.3f} m",
+                     keepout.closest, keepout.resumed)
+        if not keepout or keepout.stopped is None or not keepout.resumed:
+            raise RuntimeError("Keep-out scenario did not record a QNX keep-out STOP and a release")
+        if keepout.closest <= CHASSIS_HALF_LENGTH:
+            raise RuntimeError(f"Faulted robot reached {keepout.closest:.3f} m from the obstacle")
+        LOG.info("Keep-out stop verified: R%02d stopped %.3f m from the obstacle (closest %.3f m) and resumed",
+                 keepout.robot + 1, keepout.stop_distance, keepout.closest)
+    if scenario == "blocked":
+        event = warehouse.obstacle_event
+        mission = next((item for item in warehouse.missions if event and item.id == event["package"]), None)
+        if (not event or not event["blocked"] or event["cleared"] is None or event["replanned"] is None
+                or mission is None or mission.completed is None or mission.completed <= event["cleared"]):
+            raise RuntimeError("Blocked-route scenario did not wait, clear, replan and store its package")
+        LOG.info("Blocked-route delivery verified: %s waited %.1f s and was stored after the clear",
+                 event["package"], event["cleared"] - event["at"])
     LOG.info("Warehouse outcome directions=%d delivered=%d robots_delivered=%d",
              len(warehouse.directions), delivered,
              sum(robot.deliveries > 0 for robot in warehouse.robots))
@@ -394,6 +522,10 @@ def main():
     parser.add_argument("--pause-file", type=Path)
     parser.add_argument("--seed", type=int, help="repeat a randomized floor package layout")
     parser.add_argument("--estop-file", type=Path, default=Path("fleet.estop"))
+    parser.add_argument("--fault-robot", type=int, choices=range(1, len(WAREHOUSE_POSITIONS) + 1),
+                        default=KEEPOUT_ROBOT + 1, help="keepout scenario: robot that receives the planner fault")
+    parser.add_argument("--fault-time", type=float, default=KEEPOUT_FAULT_TICK * PERIOD_NS / 1e9,
+                        help="keepout scenario: simulated seconds before the planner fault")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     if args.verify and not (args.local_guard and args.local_supervisor):
@@ -446,6 +578,7 @@ def main():
                     seen, guard_seen, recovered = simulate(
                         transport, guard, duration, fault, scenario=args.scenario, capture=capture,
                         pause_file=args.pause_file, seed=args.seed,
+                        keepout_fault=(args.fault_robot - 1, round(args.fault_time * 1e9 / PERIOD_NS)),
                     )
                 if child and child.poll() is not None:
                     raise RuntimeError(f"local runtime exited with code {child.returncode}")

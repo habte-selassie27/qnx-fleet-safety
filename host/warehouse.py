@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from heapq import heappop, heappush
-from math import atan2, cos, dist, pi, sin, tau
+from math import atan2, cos, dist, hypot, pi, sin, tau
 from random import Random
 from secrets import randbits
 
@@ -15,6 +15,8 @@ BOUNDS = (-7.4, 7.4, -6.4, 6.4)
 CLEARANCE = .38  # Encloses the displayed .62 m × .42 m chassis during rotation.
 HANDLING_SECONDS = .25
 INTERSECTION_WAIT_SECONDS = 40
+BLOCKED_WAIT_SECONDS = 20  # A loaded robot with no route keeps its cargo and retries this long.
+OPERATOR_CLEAR_SECONDS = 6  # Blocked-route demo: the simulated operator removes the pallet after this wait.
 EPSILON = 1e-7
 INTERSECTION_HOLD = ((-.85, 0), (.85, 0))
 INTERSECTION_ENTRY = (-.30, 0)
@@ -85,6 +87,20 @@ _, _, OBSTACLE_BEND, OBSTACLE_GOAL = SIDE[0]
 DETOUR = (OBSTACLE_BEND, (OBSTACLE_BEND[0], OBSTACLE_BEND[1] + .78),
           (OBSTACLE_GOAL[0], OBSTACLE_GOAL[1] + .78), OBSTACLE_GOAL)
 BLOCKED_AISLE = (-3.57, OBSTACLE_BEND[1] - .15, .24, .30)
+
+
+def obstacle_distance(point, obstacles=None):
+    """Centre distance from a point to the nearest edge of a physical obstacle footprint."""
+    obstacles = PHYSICAL_OBSTACLES if obstacles is None else obstacles
+    return min(hypot(max(x - point[0], 0, point[0] - x - w), max(y - point[1], 0, point[1] - y - d))
+               for x, y, w, d in obstacles)
+
+
+def nearest_obstacle_point(point, obstacles=None):
+    """Closest point on the nearest physical obstacle footprint."""
+    obstacles = PHYSICAL_OBSTACLES if obstacles is None else obstacles
+    return min(((min(max(point[0], x), x + w), min(max(point[1], y), y + d)) for x, y, w, d in obstacles),
+               key=lambda corner: dist(point, corner))
 
 
 def build_graph(aisles=AISLES):
@@ -158,10 +174,11 @@ class Robot:
     deliveries: int = 0
     reservation_wait: float = 0.0
     intersection_parked: bool = False
+    blocked_since: float | None = None
 
 
 class Warehouse:
-    def __init__(self, seed=None, obstacle_demo=False):
+    def __init__(self, seed=None, obstacle_demo=False, blocked_demo=False):
         self.seed = randbits(32) if seed is None else seed
         rng = Random(self.seed)
         self.robots = [Robot(home, pi if index % 2 else 0) for index, home in enumerate(STAGING)]
@@ -175,22 +192,27 @@ class Warehouse:
             second = point_on_aisle(bend, dispatch, rng.uniform(.26, .59))
             first_pickups.append(first)
             aisle = [home, turn, bend, second, dispatch]
-            if obstacle_demo and side == 0:
+            if (obstacle_demo or blocked_demo) and side == 0:
                 second = point_on_aisle(home, turn, .94)
                 aisle = [home, second, turn, bend, dispatch]
-                aisles.append(DETOUR)
+                if obstacle_demo:
+                    aisles.append(DETOUR)
             second_pickups.append(second)
             aisle.insert(aisle.index(end), first)
             aisles.append(tuple(aisle))
-        self.graph = build_graph(aisles)
+        self.graph = self.base_graph = build_graph(aisles)
         self.missions = [Mission(f"M{batch * len(STATIONS) + index + 1:02}", pickup,
                                  STATIONS[index][1], f"S{index + 1:02}")
                          for batch, pickups in enumerate((first_pickups, second_pickups))
                          for index, pickup in enumerate(pickups)]
         self.slots = {slot: None for slot in STORAGE_SLOTS}
         self.obstacle_demo = obstacle_demo
+        self.blocked_demo = blocked_demo
         self.obstacle_event = None
         self.obstacles = PHYSICAL_OBSTACLES
+        self.cleared_now = False
+        # Fault injection: this robot's host motion skips the clearance check (a planner fault).
+        self.planner_fault = None
         self.intersection = None
         self.directions = set()
         self.moving_seconds = 0.0
@@ -217,7 +239,7 @@ class Warehouse:
 
     def add_demo_obstacle(self, now):
         robot = self.robots[OBSTACLE_ROBOT]
-        if (not self.obstacle_demo or self.obstacle_event or not robot.cargo
+        if (not (self.obstacle_demo or self.blocked_demo) or self.obstacle_event or not robot.cargo
                 or dist(robot.position, OBSTACLE_BEND) > EPSILON):
             return
         upcoming = [point for point in robot.waypoints if point != OBSTACLE_BEND]
@@ -228,11 +250,32 @@ class Warehouse:
         self.graph = {point: {end for end in neighbours if aisle_clear(point, end, self.obstacles)}
                       for point, neighbours in self.graph.items()}
         robot.position = OBSTACLE_BEND
-        self.route(robot, robot.mission.delivery)
+        routed = self.route(robot, robot.mission.delivery, now)
+        if not routed:
+            robot.mission.state = "Loaded"  # Retry planning every tick while waiting.
         self.obstacle_event = {"robot": OBSTACLE_ROBOT, "package": robot.cargo,
                                "at": now, "footprint": BLOCKED_AISLE,
                                "start": OBSTACLE_BEND, "previous": upcoming,
-                               "route": robot.waypoints[:]}
+                               "route": robot.waypoints[:], "blocked": not routed,
+                               "cleared": None, "replanned": now if routed else None}
+
+    def clear_demo_obstacle(self, now):
+        """Scripted operator action in the blocked-route demo: remove the pallet and restore the aisle."""
+        event = self.obstacle_event
+        robot = self.robots[OBSTACLE_ROBOT]
+        if (not self.blocked_demo or not event or event["cleared"] is not None
+                or robot.blocked_since is None or now - robot.blocked_since < OPERATOR_CLEAR_SECONDS):
+            return False
+        self.obstacles = PHYSICAL_OBSTACLES
+        self.graph = self.base_graph
+        event["cleared"] = now
+        return True
+
+    def note_replan(self, robot, now):
+        event = self.obstacle_event
+        if event and event["blocked"] and event["replanned"] is None and robot is self.robots[event["robot"]]:
+            event["replanned"] = now
+            event["route"] = robot.waypoints[:]
 
     def assign(self, excluded):
         pending = [mission for mission in self.missions if mission.state == "Pending"]
@@ -254,8 +297,16 @@ class Warehouse:
                 mission.robot, mission.state = index, "Assigned"
                 available.remove(index)
 
-    def route(self, robot, goal):
+    def route(self, robot, goal, now=0.0):
         path = plan(robot.position, goal, self.graph)
+        if path is None and robot.cargo and robot.mission and robot.mission.state not in ("Completed", "Failed"):
+            # Keep the package on board and wait in an explicit blocked state; advance() retries.
+            if robot.blocked_since is None:
+                robot.blocked_since = now
+            robot.mission.reason = "Route blocked"
+            robot.execution = "Route blocked"
+            robot.waypoints = []
+            return False
         if path is None:
             if robot.mission and robot.mission.state != "Completed":
                 robot.mission.state = "Failed"
@@ -264,6 +315,7 @@ class Warehouse:
             robot.waypoints = []
             return False
         robot.waypoints = path
+        robot.blocked_since = None
         return True
 
     def requests(self, commands, held, now, dt, conflict):
@@ -271,6 +323,7 @@ class Warehouse:
             self.assign({0, 1} if conflict else set())
         if not held:
             self.add_demo_obstacle(now)
+            self.cleared_now = self.clear_demo_obstacle(now)
         actions = []
         waiting = False
         for index, (robot, command) in enumerate(zip(self.robots, commands)):
@@ -319,7 +372,8 @@ class Warehouse:
                 robot.reservation_wait = 0.0
             if robot.mission.state != "Failed":
                 robot.mission.reason = None
-            self.advance(index, robot, now, dt, command == 0)
+            # SLOW is a speed limit; only STOP inhibits stationary package handling.
+            self.advance(index, robot, now, dt, command != 2)
             if index < 2 and robot.mission is not None:
                 # Reserve the shared corridor only while entering, inside, or leaving it.
                 if self.needs_corridor(robot):
@@ -385,8 +439,14 @@ class Warehouse:
             if robot.handling < EPSILON and robot.position == mission.pickup and robot.cargo is None:
                 robot.cargo, mission.state = mission.id, "Loaded"
                 mission.picked_up = now
-        elif mission.state == "Loaded" and self.route(robot, mission.delivery):
-            mission.state = "To delivery"
+        elif mission.state == "Loaded":
+            if self.route(robot, mission.delivery, now):
+                mission.state = "To delivery"
+                self.note_replan(robot, now)
+            elif robot.blocked_since is not None and now - robot.blocked_since >= BLOCKED_WAIT_SECONDS:
+                mission.state, mission.reason = "Failed", "Destination is unreachable"
+            else:
+                return
         elif mission.state == "To delivery" and not robot.waypoints and robot.position == mission.delivery:
             mission.state, robot.handling = "Unloading", HANDLING_SECONDS
         elif mission.state == "Unloading" and handling_allowed:
@@ -403,7 +463,7 @@ class Warehouse:
                 robot.cargo = None
                 mission.state, mission.completed = "Completed", now
                 robot.deliveries += 1
-                self.route(robot, STAGING[index])
+                self.route(robot, STAGING[index], now)
         elif mission.state == "Completed" and not robot.waypoints:
             robot.mission = None
             if self.intersection == index:
@@ -414,13 +474,13 @@ class Warehouse:
 
     def integrate(self, actions, commands, dt):
         applied = []
-        for robot, (linear, angular), command in zip(self.robots, actions, commands):
+        for index, (robot, (linear, angular), command) in enumerate(zip(self.robots, actions, commands)):
             factor = (1.0, .5, 0.0)[command]
             linear, angular = linear * factor, angular * factor
             if linear:
                 x, y = robot.position
                 destination = (x + cos(robot.heading) * linear * dt, y + sin(robot.heading) * linear * dt)
-                if aisle_clear(robot.position, destination, self.obstacles):
+                if index == self.planner_fault or aisle_clear(robot.position, destination, self.obstacles):
                     robot.position = destination
                     self.directions.add(("east", "north", "west", "south")[round(robot.heading / (pi / 2)) % 4])
                 else:

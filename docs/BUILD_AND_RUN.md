@@ -74,8 +74,8 @@ Run `make qnx-gui-demo` and open <http://127.0.0.1:8765> in a Linux browser. The
 dashboard stays available between runs and waits for **Start demo**. The full
 walkthrough starts package fulfillment, introduces a controlled proximity event,
 then exercises telemetry loss, the manual E-stop latch, and supervisor restart
-before allowing missions to continue. Presets also show normal fulfillment, an isolated
-low-battery robot, and the individual safety scenarios. **Pause** holds the
+before allowing missions to continue. Presets also show normal fulfillment, the **Dynamic factory obstacle** challenge,
+an isolated low-battery robot, and individual safety scenarios. **Pause** holds the
 simulated motion and scenario clock while QNX and its safety timers continue to
 run. An already triggered QNX fault can complete during the pause. **Reset**
 ends the current run and prepares another. **Replay** and the timeline display
@@ -104,17 +104,26 @@ the guided mode, camera, and analytics.
 The standby view previews 20 packages for the next run. Each new run scatters 16
 packages at seeded positions along reachable side aisles. Four packages start
 at the two central staging points used by the fault scenario. A collected
-package rides on its assigned robot and appears on its blue storage pallet once
-unloaded. The **Missions** board lists on-floor, carried and stored inventory.
-The seed is written to the capture and metadata. To reproduce a layout from the
+package rides on its assigned robot and appears as a turquoise crate in its
+assigned storage slot once unloaded. **Inventory** lists each package with its
+state, robot, timestamps, and storage slot. Click a package ID to focus that
+location. If both slots at a destination are occupied, the robot keeps its
+cargo and waits for storage. At the end of the run, the dashboard reports
+**Time limit reached** or **All orders stored** separately. The seed is written to the capture and metadata. To reproduce a layout from the
 terminal without the dashboard, pass `--seed` to the QNX wrapper.
 
 ```sh
 FLEET_SCENARIO=normal bash host/qnx_live_demo.sh --seed 17
+FLEET_SCENARIO=obstacle bash host/qnx_live_demo.sh --seed 17
 ```
 
-The host planner uses a cardinal A* waypoint graph with rack clearance and a
-reservation for the central intersection. The QNX wire format already carries
+The host planner uses a cardinal A* waypoint graph with clearance around racks,
+storage pallets and machine footprints, plus a central intersection reservation.
+In the obstacle scenario the simulator inserts a pallet across R03’s original
+delivery route, removes the intersecting graph edges, and keeps the pallet in
+place while R03 follows a detour and stores M03. The host checks static and dynamic
+obstacle clearance. QNX evaluates robot telemetry and independently gates the
+commands it supervises. The QNX wire format already carries
 both coordinates. The target checks planar separation and the other configured
 safety conditions. STOP inhibits translation, rotation, and package handling in
 the simulator. The scripted proximity case uses a simulated operator reposition

@@ -1,6 +1,11 @@
+import json
+from math import dist, pi
 import unittest
 
-from host.warehouse import AISLES, INTERSECTION_WAIT_SECONDS, STAGING, STORAGE_BAYS, Warehouse, aisle_clear, plan
+from host.warehouse import (
+    AISLES, BLOCKED_AISLE, INTERSECTION_WAIT_SECONDS, OBSTACLE_ROBOT, STAGING, STORAGE_BAYS,
+    STORAGE_SLOTS, Warehouse, aisle_clear, plan,
+)
 
 
 class WarehouseTests(unittest.TestCase):
@@ -59,9 +64,10 @@ class WarehouseTests(unittest.TestCase):
         for tick in range(820):
             commands = [0] * 10
             actions = warehouse.requests(commands, False, tick * dt, dt, None)
-            if warehouse.intersection is not None:
-                self.assertEqual(actions[1 - warehouse.intersection], (0.0, 0.0))
+            owner = warehouse.intersection
             warehouse.integrate(actions, commands, dt)
+            if owner is not None:
+                self.assertGreaterEqual(abs(warehouse.robots[1 - owner].position[0]), 1.1 - 1e-6)
         self.assertEqual(warehouse.directions, {'north', 'south', 'east', 'west'})
         self.assertTrue(all(robot.deliveries for robot in warehouse.robots))
         self.assertGreater(warehouse.congestion_seconds, 0)
@@ -70,12 +76,35 @@ class WarehouseTests(unittest.TestCase):
         self.assertTrue(all(mission.picked_up is not None and mission.picked_up < mission.completed
                             for mission in delivered))
 
+    def test_corridor_reservation_is_released_outside_the_shared_section(self):
+        warehouse = Warehouse(17)
+        dt = .05
+        released_with_mission = False
+        for tick in range(840):
+            actions = warehouse.requests([0] * 10, False, tick * dt, dt, None)
+            couriers = warehouse.robots[:2]
+            inside = [abs(robot.position[0]) < 1.1 - 1e-6 for robot in couriers]
+            self.assertFalse(all(inside))
+            for index, robot in enumerate(couriers):
+                if inside[index]:
+                    self.assertEqual(warehouse.intersection, index)
+            if warehouse.intersection is None and any(robot.mission for robot in couriers):
+                released_with_mission = True
+            warehouse.integrate(actions, [0] * 10, dt)
+            self.assertGreaterEqual(dist(*(robot.position for robot in warehouse.robots[:2])), 1.1 - 1e-6)
+        self.assertTrue(released_with_mission)
+        self.assertGreaterEqual(sum(robot.deliveries for robot in warehouse.robots[:2]), 3)
+
     def test_timed_out_waiter_parks_without_releasing_the_owner(self):
         warehouse = Warehouse(17)
         warehouse.assign(set())
         waiter = warehouse.robots[1]
         mission = waiter.mission
         warehouse.intersection = 0
+        owner = warehouse.robots[0]
+        owner.position, owner.heading, owner.waypoints = (0, -1.15), pi / 2, [(0, 1.15), (1.1, 1.15)]
+        owner.mission.state = "To delivery"
+        waiter.position, waiter.waypoints = (1.1, -1.15), [(0, -1.15), (0, 1.15)]
         waiter.reservation_wait = INTERSECTION_WAIT_SECONDS
         self.assertEqual(warehouse.requests([0] * 10, False, 42, .05, None)[1], (0.0, 0.0))
         self.assertEqual(mission.state, 'Failed')
@@ -84,3 +113,76 @@ class WarehouseTests(unittest.TestCase):
         warehouse.requests([0] * 10, False, 43, .05, None)
         self.assertIsNone(waiter.mission)
         self.assertEqual(waiter.deliveries, 0)
+
+    def test_inventory_survives_every_transition_and_replay(self):
+        warehouse = Warehouse(17)
+        initial = warehouse.inventory()
+        self.assertEqual(len(initial), 20)
+        self.assertTrue(all(item["state"] == "Available" for item in initial))
+        states = {item["id"]: {item["state"]} for item in initial}
+        snapshots = []
+        for tick in range(840):
+            requests = warehouse.requests([0] * 10, False, tick * .05, .05, None)
+            frame = warehouse.inventory()
+            self.assertEqual(len({item["id"] for item in frame}), len(initial))
+            stored = [item for item in frame if item["state"] == "Stored"]
+            carrying = [item for item in frame if item["state"] == "Carrying"]
+            self.assertEqual(len(stored), sum(robot.deliveries for robot in warehouse.robots))
+            self.assertEqual(len(carrying), sum(robot.cargo is not None for robot in warehouse.robots))
+            self.assertEqual(len({item["slot"] for item in stored}), len(stored))
+            for item in frame:
+                states[item["id"]].add(item["state"])
+            for item in stored:
+                self.assertEqual(warehouse.slots[item["slot"]], item["id"])
+                self.assertEqual(item["position"], STORAGE_SLOTS[item["slot"]][1])
+                self.assertLess(item["pickedUp"], item["storedAt"])
+            if tick in (0, 60, 839):
+                snapshots.append(json.loads(json.dumps(frame)))
+            warehouse.integrate(requests, [0] * 10, .05)
+        self.assertEqual(states["M03"], {"Available", "Reserved", "Carrying", "Stored"})
+        self.assertEqual(snapshots[-1][2]["state"], "Stored")
+        self.assertEqual(snapshots[0][2]["state"], "Reserved")
+        self.assertEqual(Warehouse(17).inventory(), initial)
+
+    def test_full_destination_retains_the_package_and_waits(self):
+        warehouse = Warehouse(17)
+        robot = warehouse.robots[2]
+        mission = warehouse.missions[2]
+        robot.position, robot.mission, robot.cargo = mission.delivery, mission, mission.id
+        mission.state = "Unloading"
+        for slot in warehouse.slots:
+            if STORAGE_SLOTS[slot][0] == mission.storage_bay:
+                warehouse.slots[slot] = "Occupied"
+        warehouse.advance(2, robot, 1, .05, True)
+        self.assertEqual(robot.execution, "Waiting for storage")
+        self.assertEqual(robot.cargo, mission.id)
+        self.assertIsNone(mission.completed)
+        self.assertIsNone(mission.storage_slot)
+
+    def test_obstacle_reroutes_original_cargo_without_entering_clearance(self):
+        warehouse = Warehouse(17, obstacle_demo=True)
+        for tick in range(840):
+            actions = warehouse.requests([0] * 10, False, tick * .05, .05, None)
+            before = [robot.position for robot in warehouse.robots]
+            warehouse.integrate(actions, [0] * 10, .05)
+            for start, robot in zip(before, warehouse.robots):
+                self.assertTrue(aisle_clear(start, robot.position, warehouse.obstacles))
+        event = warehouse.obstacle_event
+        self.assertEqual(event["robot"], OBSTACLE_ROBOT)
+        for route, expected in ((event["previous"], False), (event["route"], True)):
+            self.assertEqual(all(aisle_clear(start, end, (BLOCKED_AISLE,))
+                                 for start, end in zip([event["start"], *route], route)), expected)
+        package = next(item for item in warehouse.inventory() if item["id"] == event["package"])
+        self.assertEqual(package["state"], "Stored")
+        self.assertGreater(package["storedAt"], event["at"])
+
+    def test_unreachable_route_stops_and_preserves_cargo(self):
+        warehouse = Warehouse(17)
+        robot = warehouse.robots[2]
+        robot.mission = warehouse.missions[2]
+        robot.cargo = robot.mission.id
+        self.assertFalse(warehouse.route(robot, (200, 200)))
+        self.assertEqual(warehouse.follow(robot, .05), (0, 0))
+        self.assertEqual(robot.execution, "Route blocked")
+        self.assertEqual(warehouse.inventory()[2]["state"], "Carrying")
+        self.assertIsNone(robot.mission.completed)

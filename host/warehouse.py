@@ -18,13 +18,14 @@ INTERSECTION_WAIT_SECONDS = 40
 EPSILON = 1e-7
 INTERSECTION_HOLD = ((-.85, 0), (.85, 0))
 INTERSECTION_ENTRY = (-.30, 0)
+CORRIDOR_HALF_WIDTH = 1.1  # Central couriers wait at x = ±1.1 m, outside FLEET_SLOW_M of x = 0.
 
 
 FACTORY_MACHINES = (
-    ("Production", -6.3, -3.5, 1.65, 1.45),
-    ("Assembly", 4.95, -3.5, 1.65, 1.45),
-    ("Raw materials", -6.3, 1.65, 1.65, 1.45),
-    ("Finished goods", 4.95, 1.65, 1.65, 1.45),
+    ("Production", -6.8, -3.5, 1.55, 1.45),
+    ("Assembly", 5.25, -3.5, 1.55, 1.45),
+    ("Raw materials", -6.8, 1.65, 1.55, 1.45),
+    ("Finished goods", 5.25, 1.65, 1.55, 1.45),
 )
 STATIC_OBSTACLES = tuple((x, y, *RACK_SIZE) for x, y in RACKS) + tuple(
     item[1:] for item in FACTORY_MACHINES
@@ -219,7 +220,7 @@ class Warehouse:
         if (not self.obstacle_demo or self.obstacle_event or not robot.cargo
                 or dist(robot.position, OBSTACLE_BEND) > EPSILON):
             return
-        upcoming = robot.waypoints[:]
+        upcoming = [point for point in robot.waypoints if point != OBSTACLE_BEND]
         if all(aisle_clear(a, b, (BLOCKED_AISLE,)) for a, b in
                zip([OBSTACLE_BEND, *upcoming], upcoming)):
             return
@@ -232,7 +233,6 @@ class Warehouse:
                                "at": now, "footprint": BLOCKED_AISLE,
                                "start": OBSTACLE_BEND, "previous": upcoming,
                                "route": robot.waypoints[:]}
-        robot.execution = "Replanning around aisle obstruction"
 
     def assign(self, excluded):
         pending = [mission for mission in self.missions if mission.state == "Pending"]
@@ -301,7 +301,7 @@ class Warehouse:
                 robot.execution = "Parked at intersection" if robot.intersection_parked else "Idle"
                 actions.append((0.0, 0.0))
                 continue
-            if index < 2 and self.intersection not in (None, index):
+            if index < 2 and self.intersection not in (None, index) and self.needs_corridor(robot):
                 robot.execution = "Waiting for intersection"
                 robot.mission.reason = robot.execution
                 robot.reservation_wait += dt
@@ -316,14 +316,34 @@ class Warehouse:
                 actions.append((0.0, 0.0))
                 continue
             if index < 2:
-                self.intersection = index
                 robot.reservation_wait = 0.0
-            robot.mission.reason = None
+            if robot.mission.state != "Failed":
+                robot.mission.reason = None
             self.advance(index, robot, now, dt, command == 0)
+            if index < 2 and robot.mission is not None:
+                # Reserve the shared corridor only while entering, inside, or leaving it.
+                if self.needs_corridor(robot):
+                    if self.intersection not in (None, index):
+                        robot.execution = "Waiting for intersection"
+                        waiting = True
+                        actions.append((0.0, 0.0))
+                        continue
+                    self.intersection = index
+                elif self.intersection == index:
+                    self.intersection = None
             actions.append(self.follow(robot, dt))
         if waiting and not held:
             self.congestion_seconds += dt
         return actions
+
+    @staticmethod
+    def needs_corridor(robot):
+        """True while a central courier is in, or about to enter, the shared corridor."""
+        targets = robot.waypoints[:2]
+        if targets and dist(robot.position, targets[0]) < EPSILON:
+            targets = targets[1:]
+        return any(abs(point[0]) < CORRIDOR_HALF_WIDTH - EPSILON
+                   for point in (robot.position, *targets[:1]))
 
     def demo_target(self, index, conflict):
         if conflict == "approach":

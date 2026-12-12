@@ -19,7 +19,7 @@ import time
 from urllib.parse import parse_qs, urlsplit
 
 from fleet_sim import SAFETY, SCENARIOS, WAREHOUSE_POSITIONS
-from warehouse import AISLES, BOUNDS, RACKS, RACK_SIZE, STORAGE_BAYS, Warehouse
+from warehouse import AISLES, BOUNDS, RACKS, RACK_SIZE, FACTORY_MACHINES, STORAGE_BAYS, STORAGE_SLOTS, Warehouse
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "build/qemu-live"
@@ -60,11 +60,12 @@ class Runs:
         self.timing = recorded_timing()
         self.reset()
 
-    def reset(self, seed=None):
-        warehouse = Warehouse(seed)
+    def reset(self, seed=None, scenario=None):
+        warehouse = Warehouse(seed, obstacle_demo=scenario == "obstacle")
         self.seed = warehouse.seed
         self.inventory_preview = [asdict(mission) for mission in warehouse.missions]
-        self.scenario = None
+        self.packages_preview = warehouse.inventory()
+        self.scenario = scenario
         self.capture = None
         self.pause_file = None
         self.log = None
@@ -74,8 +75,9 @@ class Runs:
         self.message = ""
         self.completed_at = None
         self.interrupted = False
+        self.last_outcome = None
 
-    def save_summary(self, code):
+    def save_summary(self, code, interrupted=False):
         def p95(field):
             values = sorted(frame[field] for frame in self.frames
                             if not frame["held"] and frame[field] is not None)
@@ -87,8 +89,15 @@ class Runs:
         last = self.frames[-1] if self.frames else {}
         missions = last.get("missions", [])
         completed = [mission for mission in missions if mission["state"] == "Completed"]
+        result = "TIME_LIMIT"
+        if interrupted:
+            result = "INTERRUPTED"
+        elif code:
+            result = "FAILED"
+        elif missions and len(completed) == len(missions):
+            result = "ALL_ORDERS_STORED"
         summary = {
-            "result": "COMPLETE" if code == 0 else "FAILED", "guest": guest,
+            "result": result, "guest": guest,
             "sample_count": len(self.frames), "simulated_seconds": last.get("elapsed"),
             "recorded_seconds": last.get("time"), "trips_by_robot": last.get("trips"),
             "contact_episodes": last.get("contacts"), "host_route_p95_us": p95("policyUs"),
@@ -98,6 +107,8 @@ class Runs:
             "seed": self.seed,
             "directions": last.get("directions"), "congestion_seconds": last.get("congestionSeconds"),
         }
+        if last.get("obstacle"):
+            summary["obstacle"] = last["obstacle"]
         if last.get("walkthrough"):
             walkthrough = last["walkthrough"]
             summary["walkthrough"] = {
@@ -135,7 +146,9 @@ class Runs:
             return
         self.process = None
         if self.phase == "resetting":
+            self.save_summary(code, interrupted=True)
             self.reset()
+            self.last_outcome = "Interrupted by reset"
         else:
             log = self.log.read_text(errors="replace")
             if code == 0 and "QNX live scenario checks passed." not in log:
@@ -164,8 +177,7 @@ class Runs:
         if action in SCENARIOS and self.process is None:
             OUTPUT.mkdir(parents=True, exist_ok=True)
             directory = Path(mkdtemp(prefix="gui.", dir=OUTPUT))
-            self.reset(self.seed if self.phase == "ready" else None)
-            self.scenario = action
+            self.reset(self.seed if self.phase == "ready" else None, action)
             self.capture = directory / "telemetry.jsonl"
             self.pause_file = directory / "pause"
             self.log = directory / "run.log"
@@ -212,13 +224,15 @@ class Runs:
         frames = [] if self.phase == "resetting" else self.frames
         return {
             "phase": self.phase, "scenario": self.scenario, "generation": self.generation,
+            "lastOutcome": self.last_outcome,
             "repeat": self.repeat, "nextRunSeconds": max(0, ceil(self.completed_at + REPEAT_DELAY - time.monotonic()))
             if self.repeat and self.completed_at is not None else None,
             "message": self.message, "paused": bool(self.pause_file and self.pause_file.exists()),
             "frames": frames[after:after + 180], "frameCount": len(frames),
             "positions": WAREHOUSE_POSITIONS, "safety": SAFETY,
             "seed": self.seed, "inventoryPreview": self.inventory_preview if not self.frames else [],
-            "layout": {"aisles": AISLES, "racks": RACKS, "rackSize": RACK_SIZE,
+            "packagesPreview": self.packages_preview if not self.frames else [],
+            "layout": {"machines": FACTORY_MACHINES, "slots": STORAGE_SLOTS, "aisles": AISLES, "racks": RACKS, "rackSize": RACK_SIZE,
                        "storage": STORAGE_BAYS, "bounds": BOUNDS},
             "timing": self.timing,
         }
@@ -291,13 +305,19 @@ def main():
         return stop_background()
 
     runs = Runs()
-    page = Path(__file__).with_name("fleet_dashboard.html")
+    assets = {
+        "/": ("fleet_dashboard.html", "text/html; charset=utf-8"),
+        "/fleet_dashboard.css": ("fleet_dashboard.css", "text/css; charset=utf-8"),
+        "/fleet_dashboard.mjs": ("fleet_dashboard.mjs", "text/javascript; charset=utf-8"),
+        "/fleet_inventory.mjs": ("fleet_inventory.mjs", "text/javascript; charset=utf-8"),
+    }
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             route = urlsplit(self.path)
-            if route.path == "/":
-                self.respond(page.read_bytes(), "text/html; charset=utf-8")
+            if route.path in assets:
+                name, mime = assets[route.path]
+                self.respond(Path(__file__).with_name(name).read_bytes(), mime)
             elif route.path == "/state":
                 query = parse_qs(route.query)
                 try:

@@ -35,7 +35,7 @@ LEASE_NS = 150_000_000
 SESSION_RETRY_NS = 500_000_000
 GUARD_STOP = b"FLET-GUARD-STOP"
 OK, SLOW, STOP = range(3)
-SCENARIOS = ("full", "normal", "congestion", "telemetry", "battery", "supervisor", "estop")
+SCENARIOS = ("full", "normal", "congestion", "obstacle", "telemetry", "battery", "supervisor", "estop")
 CONFIG = Path(__file__).resolve().parents[1] / "target/include/fleet_config.h"
 SAFETY = {name: float(value) for name, value in re.findall(
     r"^#define (FLEET_(?:STOP_M|SLOW_M|BATTERY_STOP)|UPSTREAM_CONTACT_M) ([\d.]+)$",
@@ -222,7 +222,7 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
     recovered = False
     guard_seen = False
     latched_after_restart = False
-    warehouse = Warehouse(seed)
+    warehouse = Warehouse(seed, obstacle_demo=scenario == "obstacle")
     LOG.info("Floor package seed: %d", warehouse.seed)
     moving = [False] * len(warehouse.robots)
     batteries = [80] * len(warehouse.robots)
@@ -236,6 +236,7 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
     contacts = 0
     telemetry_paused = False
     previous_held = False
+    reported_obstacle = False
     tick = 0
     frame = 0
     while tick < round(duration * 1e9 / PERIOD_NS):
@@ -285,8 +286,13 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
         elif collision_demo and tick < 80:
             conflict = "approach"
         requests = warehouse.requests(commands, held, tick * dt, dt, conflict)
+        if warehouse.obstacle_event and not reported_obstacle:
+            LOG.info("Obstacle replan robot=%d waypoints=%d",
+                     warehouse.obstacle_event["robot"] + 1, len(warehouse.obstacle_event["route"]))
+            reported_obstacle = True
         policy_us = (time.perf_counter_ns() - policy_start) / 1e3
         headings = [robot.heading for robot in warehouse.robots]
+        inventory = warehouse.inventory() if capture else None
         applied = warehouse.integrate(requests, commands, dt)
         moving = [bool(linear or angular) for linear, angular in applied]
 
@@ -320,6 +326,8 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
                             "mission": robot.mission.id if robot.mission else None, "cargo": robot.cargo}
                            for robot in warehouse.robots],
                 "missions": [asdict(mission) for mission in warehouse.missions],
+                "inventory": inventory,
+                "obstacle": warehouse.obstacle_event,
                 "seed": warehouse.seed,
                 "directions": sorted(warehouse.directions),
                 "movingSeconds": warehouse.moving_seconds,
@@ -357,6 +365,12 @@ def simulate(transport, guard, duration, fault=None, *, scenario="full", capture
         if walkthrough.stage != 5 or delivered <= walkthrough.delivered_at_recovery:
             raise RuntimeError("Walkthrough did not verify all stages and a post-recovery delivery")
         LOG.info("Walkthrough verified: %d deliveries after recovery", delivered - walkthrough.delivered_at_recovery)
+    if scenario == "obstacle":
+        event = warehouse.obstacle_event
+        if not event or not event["route"] or not any(
+                mission.id == event["package"] and mission.storage_slot for mission in warehouse.missions):
+            raise RuntimeError("Blocked-aisle scenario did not replan and store its original package")
+        LOG.info("Obstacle delivery verified: %s", event["package"])
     LOG.info("Warehouse outcome directions=%d delivered=%d robots_delivered=%d",
              len(warehouse.directions), delivered,
              sum(robot.deliveries > 0 for robot in warehouse.robots))

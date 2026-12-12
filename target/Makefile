@@ -35,13 +35,13 @@ $(BUILD)/fleet-agent: $(CORE) $(HEADERS) $(LIBRARY)
 $(BUILD)/contact-test: $(ROOT)/tests/test_contact.c $(HEADERS) $(LIBRARY)
 	$(QCC) -Vgcc_nto$(ARCH) $(CPPFLAGS) $(CFLAGS) $< $(LIBRARY) -lm -o $@
 
-$(BUILD)/test-core: $(ROOT)/tests/test_core.c src/core/fleet_core.c $(HEADERS) $(LIBRARY)
+$(BUILD)/test-core: $(ROOT)/tests/test_core.c src/core/fleet_core.c src/core/fleet_map.c $(HEADERS) $(LIBRARY)
 	$(QCC) -Vgcc_nto$(ARCH) $(CPPFLAGS) $(CFLAGS) $(filter %.c %.a,$^) -lm -o $@
 
 $(BUILD)/test-wire: $(ROOT)/tests/test_wire.c src/core/fleet_wire.c src/core/fleet_core.c $(HEADERS) $(LIBRARY)
 	$(QCC) -Vgcc_nto$(ARCH) $(CPPFLAGS) $(CFLAGS) $(filter %.c %.a,$^) -lm -o $@
 
-LIVE := src/live/supervisor.c src/live/net.c src/core/fleet_wire.c src/core/fleet_core.c src/qnx/pulse_timer.c
+LIVE := src/live/supervisor.c src/live/net.c src/core/fleet_wire.c src/core/fleet_core.c src/core/fleet_map.c src/qnx/pulse_timer.c
 $(BUILD)/fleet-supervisor: $(LIVE) $(HEADERS) $(LIBRARY)
 	$(QCC) -Vgcc_nto$(ARCH) $(CPPFLAGS) $(CFLAGS) $(LIVE) $(LIBRARY) -lsocket -lm -o $@
 

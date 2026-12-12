@@ -75,3 +75,30 @@ struct fleet_decision fleet_evaluate(const struct fleet_core *core, uint64_t now
     }
     return decision;
 }
+
+static double zone_distance(struct fleet_point point, const struct fleet_rect *zone)
+{
+    double dx = fmax(fmax(zone->x - point.x, point.x - (zone->x + zone->width)), 0.0);
+    double dy = fmax(fmax(zone->y - point.y, point.y - (zone->y + zone->depth)), 0.0);
+    return hypot(dx, dy);
+}
+
+void fleet_keepout(const struct fleet_core *core, const struct fleet_rect *zones, size_t count,
+                   struct fleet_decision *decision)
+{
+    if (decision->watchdog)
+        return;
+    for (unsigned slot = 0; slot < FLEET_MAX_ROBOTS; ++slot) {
+        if (!(core->snapshot.present & (1u << slot)))
+            continue;
+        double nearest = INFINITY;
+        for (size_t index = 0; index < count; ++index)
+            nearest = fmin(nearest, zone_distance(core->snapshot.points[slot], &zones[index]));
+        enum fleet_command command = nearest < FLEET_KEEPOUT_STOP_M ? FLEET_STOP
+                                     : nearest < FLEET_KEEPOUT_SLOW_M ? FLEET_SLOW : FLEET_OK;
+        if (command != FLEET_OK)
+            decision->keepout |= (uint16_t)(1u << slot);
+        if (command > decision->commands[slot])
+            decision->commands[slot] = command;
+    }
+}

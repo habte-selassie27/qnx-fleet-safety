@@ -3,7 +3,7 @@ from math import dist, pi
 import unittest
 
 from host.warehouse import (
-    AISLES, BLOCKED_AISLE, INTERSECTION_WAIT_SECONDS, OBSTACLE_ROBOT, STAGING, STORAGE_BAYS,
+    AISLES, BLOCKED_AISLE, BLOCKED_WAIT_SECONDS, INTERSECTION_WAIT_SECONDS, OPERATOR_CLEAR_SECONDS, OBSTACLE_ROBOT, STAGING, STORAGE_BAYS,
     STORAGE_SLOTS, Warehouse, aisle_clear, plan,
 )
 
@@ -186,3 +186,38 @@ class WarehouseTests(unittest.TestCase):
         self.assertEqual(robot.execution, "Route blocked")
         self.assertEqual(warehouse.inventory()[2]["state"], "Carrying")
         self.assertIsNone(robot.mission.completed)
+
+    def run_blocked(self, warehouse, ticks):
+        robot = warehouse.robots[OBSTACLE_ROBOT]
+        for tick in range(ticks):
+            actions = warehouse.requests([0] * 10, False, tick * .05, .05, None)
+            before = [item.position for item in warehouse.robots]
+            if warehouse.obstacle_event and warehouse.obstacle_event["cleared"] is None:
+                self.assertEqual(actions[OBSTACLE_ROBOT], (0, 0))
+                self.assertEqual(robot.cargo, warehouse.obstacle_event["package"])
+            warehouse.integrate(actions, [0] * 10, .05)
+            for start, item in zip(before, warehouse.robots):
+                self.assertTrue(aisle_clear(start, item.position, warehouse.obstacles))
+        return warehouse.obstacle_event
+
+    def test_blocked_robot_waits_with_cargo_until_the_obstacle_is_cleared(self):
+        warehouse = Warehouse(17, blocked_demo=True)
+        event = self.run_blocked(warehouse, 840)
+        self.assertTrue(event["blocked"])
+        self.assertGreaterEqual(event["cleared"] - event["at"], OPERATOR_CLEAR_SECONDS - .06)
+        self.assertGreaterEqual(event["replanned"], event["cleared"])
+        package = next(item for item in warehouse.inventory() if item["id"] == event["package"])
+        self.assertEqual(package["state"], "Stored")
+        self.assertGreater(package["storedAt"], event["cleared"])
+
+    def test_blocked_robot_fails_after_bounded_wait_and_keeps_cargo(self):
+        warehouse = Warehouse(17, blocked_demo=True)
+        warehouse.clear_demo_obstacle = lambda now: False
+        event = self.run_blocked(warehouse, int((BLOCKED_WAIT_SECONDS + 8) / .05))
+        robot = warehouse.robots[OBSTACLE_ROBOT]
+        mission = next(item for item in warehouse.missions if item.id == event["package"])
+        self.assertIsNone(event["cleared"])
+        self.assertEqual(mission.state, "Failed")
+        self.assertEqual(mission.reason, "Destination is unreachable")
+        self.assertIsNone(mission.completed)
+        self.assertEqual(robot.cargo, event["package"])

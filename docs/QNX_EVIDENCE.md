@@ -6,6 +6,8 @@
 | [pulse_timer.c](../target/src/qnx/pulse_timer.c), `fleet_timer_wait()` | Blocks in `MsgReceive()` until the timer pulse arrives. The channel keeps the receiver's scheduling priority. |
 | [pulse_timer.c](../target/src/qnx/pulse_timer.c), `fleet_measure_now()` | Uses `ClockCycles()` for the decision duration and converts the delta with the QNX system-page counter frequency. |
 | [replay.c](../target/src/core/replay.c), `main()` and `collect()` | Supports explicit `SCHED_FIFO` scheduling and records wake-up and decision timestamps. Samples are held in memory and written after the loop. |
+| [supervisor.c](../target/src/live/supervisor.c), `control_loop()` | Each timer-pulse cycle calls `fleet_evaluate()` and then `fleet_keepout()` with the compiled-in map, without I/O or allocation. |
+| [fleet_core.c](../target/src/core/fleet_core.c), `fleet_keepout()`, and [fleet_map.c](../target/src/core/fleet_map.c) | Raises a robot's command to SLOW within 0.50 m or STOP within 0.38 m of a fixed rack, machine or storage pallet. The map is generated from the simulator by `host/fleet_map.py` and checked by tests. [Keep-out runs on QNX 8.0](evidence/keepout/summary.json) |
 | [Target Makefile](../target/Makefile) | Uses the QNX 8.0 compiler variants and archivers for the agent, C port and its tests. |
 | [fleetctl.py](../host/fleetctl.py), `image()`, `deploy()`, and `bench()` | Creates a QEMU image through the QNX SDK, deploys the resulting target binary and verifies the target OS before collecting timings. |
 

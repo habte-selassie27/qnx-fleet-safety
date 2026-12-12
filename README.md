@@ -1,6 +1,6 @@
 # QNX Fleet Safety Supervisor
 
-Warehouse fleet planners assign tasks. A separate periodic supervisor evaluates robot separation and state freshness and issues OK, SLOW, or STOP decisions. The included replay demonstrates a close pass and a gap in incoming snapshots. A Linux timing twin runs the same workload for comparison.
+Warehouse fleet planners assign tasks. A separate periodic supervisor evaluates robot separation, state freshness and, in the live warehouse supervisor, a fixed keep-out map of racks, machines and storage pallets, and issues OK, SLOW, or STOP decisions. The included replay demonstrates a close pass and a gap in incoming snapshots. A Linux timing twin runs the same workload for comparison.
 
 | Deliverable | What to try |
 | --- | --- |
@@ -23,6 +23,10 @@ enforces a command lease. The fault test checks watchdog, manual stop,
 independent guard STOP, and respawn.
 
 ## Run on QNX 8.0
+
+Tested with QNX SDP 8.0 (QNX 8.0.0) on a QEMU x86_64 guest. Target code is built
+with `qcc -Vgcc_ntox86_64` (and `-Vgcc_ntoaarch64le` with `make target ARCH=all`);
+the console needs Node 22.18+ for `make web`.
 
 With the local headless QNX VM running, use `make qnx-live-demo` to verify the
 live fault scenario and save the simulator and QNX guard logs.

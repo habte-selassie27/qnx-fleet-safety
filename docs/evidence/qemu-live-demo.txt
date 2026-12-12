@@ -1,0 +1,27 @@
+QNX 8.0.0 x86_64 guest in QEMU 6.2.0 (TCG, one vCPU)
+Simulator output
+0.00s  COMMAND LEASE EXPIRED   separation=2.200 m
+0.15s  OK/OK                   separation=2.200 m
+1.25s  SLOW/SLOW               separation=0.880 m
+1.65s  STOP/STOP               separation=0.640 m
+operator reset the simulated positions for the input-loss scenario
+4.05s  OK/OK                   separation=2.200 m
+telemetry paused
+4.60s  WATCHDOG                separation=2.200 m
+telemetry resumed
+5.10s  OK/OK                   separation=2.200 m
+7.85s  MANUAL E-STOP           separation=2.200 m
+guard sent independent STOP; negotiating a fresh session
+10.65s  COMMAND LEASE EXPIRED   separation=2.200 m
+10.95s  MANUAL E-STOP           separation=2.200 m
+14.50s  OK/OK                   separation=2.200 m
+
+Guest guard and supervisor output
+supervisor pid=577557
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo-verify.estop
+telemetry invalid=0 rejected=1
+supervisor exited; guard requested fallback STOP and is restarting
+supervisor pid=647189
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo-verify.estop
+telemetry invalid=0 rejected=1
+telemetry invalid=0 rejected=2

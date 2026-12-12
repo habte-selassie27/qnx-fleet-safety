@@ -20,20 +20,30 @@ INTERSECTION_HOLD = ((-.85, 0), (.85, 0))
 INTERSECTION_ENTRY = (-.30, 0)
 
 
-def aisle_clear(start, end):
-    """Check a cardinal segment against the inflated rack rectangles."""
-    if start[0] != end[0] and start[1] != end[1]:
+FACTORY_MACHINES = (
+    ("Production", -6.3, -3.5, 1.65, 1.45),
+    ("Assembly", 4.95, -3.5, 1.65, 1.45),
+    ("Raw materials", -6.3, 1.65, 1.65, 1.45),
+    ("Finished goods", 4.95, 1.65, 1.65, 1.45),
+)
+STATIC_OBSTACLES = tuple((x, y, *RACK_SIZE) for x, y in RACKS) + tuple(
+    item[1:] for item in FACTORY_MACHINES
+)
+
+
+def aisle_clear(start, end, obstacles=None):
+    """Check a cardinal segment against inflated physical obstacles."""
+    if abs(start[0] - end[0]) > EPSILON and abs(start[1] - end[1]) > EPSILON:
         return False
+    obstacles = PHYSICAL_OBSTACLES if obstacles is None else obstacles
     left, right = sorted((start[0], end[0]))
     bottom, top = sorted((start[1], end[1]))
     west, east, south, north = BOUNDS
-    if not (west + CLEARANCE <= left <= right <= east - CLEARANCE
-            and south + CLEARANCE <= bottom <= top <= north - CLEARANCE):
-        return False
-    width, depth = RACK_SIZE
-    return not any(left < x + width + CLEARANCE and right > x - CLEARANCE
-                   and bottom < y + depth + CLEARANCE and top > y - CLEARANCE
-                   for x, y in RACKS)
+    return (west + CLEARANCE <= left <= right <= east - CLEARANCE
+            and south + CLEARANCE <= bottom <= top <= north - CLEARANCE
+            and not any(left < x + w + CLEARANCE and right > x - CLEARANCE
+                        and bottom < y + d + CLEARANCE and top > y - CLEARANCE
+                        for x, y, w, d in obstacles))
 
 
 # Both central couriers share the vertical section through the intersection.
@@ -58,6 +68,22 @@ STORAGE_BAYS = tuple(
      (dispatch[0] + (.68 if dispatch[0] > 0 else -.68), dispatch[1]))
     for index, (_, dispatch) in enumerate(STATIONS)
 )
+
+
+# Side aisles stop at the unload pad, with storage on its far edge.
+STORAGE_SLOTS = {
+    f"S{index + 1:02}-{slot + 1}": (f"S{index + 1:02}", (round(x + offset, 3), y))
+    for index, (_, (x, y)) in enumerate(STORAGE_BAYS)
+    for slot, offset in enumerate((-.125, .125))
+}
+PHYSICAL_OBSTACLES = STATIC_OBSTACLES + tuple(
+    (x - .26, y - .235, .52, .47) for _, (x, y) in STORAGE_BAYS
+)
+OBSTACLE_ROBOT = 2
+_, _, OBSTACLE_BEND, OBSTACLE_GOAL = SIDE[0]
+DETOUR = (OBSTACLE_BEND, (OBSTACLE_BEND[0], OBSTACLE_BEND[1] + .78),
+          (OBSTACLE_GOAL[0], OBSTACLE_GOAL[1] + .78), OBSTACLE_GOAL)
+BLOCKED_AISLE = (-3.57, OBSTACLE_BEND[1] - .15, .24, .30)
 
 
 def build_graph(aisles=AISLES):
@@ -116,6 +142,7 @@ class Mission:
     picked_up: float | None = None
     completed: float | None = None
     reason: str | None = None
+    storage_slot: str | None = None
 
 
 @dataclass
@@ -133,32 +160,79 @@ class Robot:
 
 
 class Warehouse:
-    def __init__(self, seed=None):
+    def __init__(self, seed=None, obstacle_demo=False):
         self.seed = randbits(32) if seed is None else seed
         rng = Random(self.seed)
         self.robots = [Robot(home, pi if index % 2 else 0) for index, home in enumerate(STAGING)]
         first_pickups = list(STAGING[:2])
         second_pickups = list(STAGING[:2])
         aisles = list(CENTRAL)
-        for home, turn, bend, dispatch in SIDE:
+        for side, (home, turn, bend, dispatch) in enumerate(SIDE):
             along_ingress = rng.choice((True, False))
             start, end = (home, turn) if along_ingress else (turn, bend)
             first = point_on_aisle(start, end, rng.uniform(.25, .81))
             second = point_on_aisle(bend, dispatch, rng.uniform(.26, .59))
             first_pickups.append(first)
-            second_pickups.append(second)
             aisle = [home, turn, bend, second, dispatch]
-            aisle.insert(1 if along_ingress else 2, first)
+            if obstacle_demo and side == 0:
+                second = point_on_aisle(home, turn, .94)
+                aisle = [home, second, turn, bend, dispatch]
+                aisles.append(DETOUR)
+            second_pickups.append(second)
+            aisle.insert(aisle.index(end), first)
             aisles.append(tuple(aisle))
         self.graph = build_graph(aisles)
         self.missions = [Mission(f"M{batch * len(STATIONS) + index + 1:02}", pickup,
                                  STATIONS[index][1], f"S{index + 1:02}")
                          for batch, pickups in enumerate((first_pickups, second_pickups))
                          for index, pickup in enumerate(pickups)]
+        self.slots = {slot: None for slot in STORAGE_SLOTS}
+        self.obstacle_demo = obstacle_demo
+        self.obstacle_event = None
+        self.obstacles = PHYSICAL_OBSTACLES
         self.intersection = None
         self.directions = set()
         self.moving_seconds = 0.0
         self.congestion_seconds = 0.0
+
+    def inventory(self):
+        """One record per package, including its current placement and handling history."""
+        carried = {robot.cargo: index for index, robot in enumerate(self.robots) if robot.cargo}
+        records = []
+        for mission in self.missions:
+            carrier = carried.get(mission.id)
+            slot = mission.storage_slot
+            if slot:
+                state, position = "Stored", STORAGE_SLOTS[slot][1]
+            elif carrier is not None:
+                state, position = "Carrying", self.robots[carrier].position
+            else:
+                state = "Available" if mission.state in ("Pending", "Failed") else "Reserved"
+                position = mission.pickup
+            records.append({"id": mission.id, "state": state, "position": position,
+                            "robot": mission.robot, "slot": slot, "bay": mission.storage_bay,
+                            "pickedUp": mission.picked_up, "storedAt": mission.completed})
+        return records
+
+    def add_demo_obstacle(self, now):
+        robot = self.robots[OBSTACLE_ROBOT]
+        if (not self.obstacle_demo or self.obstacle_event or not robot.cargo
+                or dist(robot.position, OBSTACLE_BEND) > EPSILON):
+            return
+        upcoming = robot.waypoints[:]
+        if all(aisle_clear(a, b, (BLOCKED_AISLE,)) for a, b in
+               zip([OBSTACLE_BEND, *upcoming], upcoming)):
+            return
+        self.obstacles = (*self.obstacles, BLOCKED_AISLE)
+        self.graph = {point: {end for end in neighbours if aisle_clear(point, end, self.obstacles)}
+                      for point, neighbours in self.graph.items()}
+        robot.position = OBSTACLE_BEND
+        self.route(robot, robot.mission.delivery)
+        self.obstacle_event = {"robot": OBSTACLE_ROBOT, "package": robot.cargo,
+                               "at": now, "footprint": BLOCKED_AISLE,
+                               "start": OBSTACLE_BEND, "previous": upcoming,
+                               "route": robot.waypoints[:]}
+        robot.execution = "Replanning around aisle obstruction"
 
     def assign(self, excluded):
         pending = [mission for mission in self.missions if mission.state == "Pending"]
@@ -195,6 +269,8 @@ class Warehouse:
     def requests(self, commands, held, now, dt, conflict):
         if not held:
             self.assign({0, 1} if conflict else set())
+        if not held:
+            self.add_demo_obstacle(now)
         actions = []
         waiting = False
         for index, (robot, command) in enumerate(zip(self.robots, commands)):
@@ -296,6 +372,14 @@ class Warehouse:
         elif mission.state == "Unloading" and handling_allowed:
             robot.handling -= dt
             if robot.handling < EPSILON and robot.position == mission.delivery and robot.cargo == mission.id:
+                slot = next((key for key, (bay, _) in STORAGE_SLOTS.items()
+                             if bay == mission.storage_bay and self.slots[key] is None), None)
+                if slot is None:
+                    mission.reason = "Storage full"
+                    robot.execution = "Waiting for storage"
+                    return
+                self.slots[slot] = mission.id
+                mission.storage_slot = slot
                 robot.cargo = None
                 mission.state, mission.completed = "Completed", now
                 robot.deliveries += 1
@@ -315,8 +399,12 @@ class Warehouse:
             linear, angular = linear * factor, angular * factor
             if linear:
                 x, y = robot.position
-                robot.position = (x + cos(robot.heading) * linear * dt, y + sin(robot.heading) * linear * dt)
-                self.directions.add(("east", "north", "west", "south")[round(robot.heading / (pi / 2)) % 4])
+                destination = (x + cos(robot.heading) * linear * dt, y + sin(robot.heading) * linear * dt)
+                if aisle_clear(robot.position, destination, self.obstacles):
+                    robot.position = destination
+                    self.directions.add(("east", "north", "west", "south")[round(robot.heading / (pi / 2)) % 4])
+                else:
+                    linear = 0.0
             if angular:
                 robot.heading = (robot.heading + angular * dt) % tau
             self.moving_seconds += dt if linear or angular else 0.0

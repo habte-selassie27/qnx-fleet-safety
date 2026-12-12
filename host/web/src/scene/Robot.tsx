@@ -6,7 +6,7 @@ import { Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { packagePlacements, tag } from '../derive.ts';
 import { selectRobot, useStore } from '../store.ts';
-import { isFrame, type Command } from '../types.ts';
+import { isFrame, type Command, type PackageRecord } from '../types.ts';
 
 export const COMMAND_COLORS: Record<Command | 'READY', string> = { OK: '#3ddc97', SLOW: '#ffb547', STOP: '#ff5a6e', READY: '#7d9cff' };
 const PLATFORM_HEIGHT = 0.285;
@@ -131,10 +131,12 @@ export function Fleet() {
 }
 
 /** Every package keeps one mesh for its whole life: floor, cargo deck, then its storage slot. */
+const NO_PACKAGES: PackageRecord[] = [];
+
 export function Packages() {
   const records = useStore(state => {
     const view = state.view;
-    return (isFrame(view) ? view.inventory : view?.packagesPreview) ?? [];
+    return (isFrame(view) ? view.inventory : view?.packagesPreview) ?? NO_PACKAGES;
   });
   const placements = useMemo(() => packagePlacements(records), [records]);
   return (

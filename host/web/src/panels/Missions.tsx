@@ -10,12 +10,17 @@ import { Panel, Pill } from './ui.tsx';
 const groupTone: Record<MissionGroup, 'ok' | 'slow' | 'stop' | 'info' | 'muted'> =
   { Pending: 'muted', Active: 'info', Blocked: 'slow', Completed: 'ok', Failed: 'stop' };
 
+// Selectors must return a stable value: a fresh [] on every call makes React re-render forever
+// while no frame has arrived yet (for example while a GitHub Pages recording is still loading).
+const NO_MISSIONS: Mission[] = [];
+const NO_PACKAGES: PackageRecord[] = [];
+
 function useMissions(): Mission[] {
-  return useStore(state => (isFrame(state.view) ? state.view.missions : state.view?.inventoryPreview) ?? []);
+  return useStore(state => (isFrame(state.view) ? state.view.missions : state.view?.inventoryPreview) ?? NO_MISSIONS);
 }
 
 function useInventory(): PackageRecord[] {
-  return useStore(state => (isFrame(state.view) ? state.view.inventory : state.view?.packagesPreview) ?? []);
+  return useStore(state => (isFrame(state.view) ? state.view.inventory : state.view?.packagesPreview) ?? NO_PACKAGES);
 }
 
 /** Lifecycle steps reached, shown as discrete stages rather than an invented percentage. */

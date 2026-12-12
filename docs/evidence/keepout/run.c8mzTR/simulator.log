@@ -1,0 +1,13 @@
+Simulation started
+Floor package seed: 17
+0.00s  COMMAND LEASE EXPIRED   separation=2.100 m
+0.15s  ALL OK                  separation=2.100 m
+Injected host planner fault: R01 at (-0.08, -1.15) drives at the obstacle 2.868 m away, host clearance disabled
+4.00s  KEEP-OUT SPEED LIMIT    separation=1.180 m
+7.65s  KEEP-OUT STOP           separation=2.100 m
+operator repositioned R01 outside the keep-out zone
+R01 released by QNX after the reposition (OK)
+9.75s  ALL OK                  separation=1.180 m
+Keep-out measurement: robot=R01 start=2.868 m first_slow=0.445 m stop_line_crossed_under=SLOW half speed stopped_at=0.339 m closest=0.339 m released=True
+Keep-out stop verified: R01 stopped 0.339 m from the obstacle (closest 0.339 m) and resumed
+Warehouse outcome directions=4 delivered=8 robots_delivered=8

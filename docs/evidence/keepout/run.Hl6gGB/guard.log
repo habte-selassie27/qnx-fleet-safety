@@ -1,0 +1,23 @@
+supervisor pid=69238809
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo.siY3Y2/estop keep-out-zones=26
+telemetry invalid=0 rejected=1
+telemetry invalid=0 rejected=7
+fleet keep-out mask=0x0020
+fleet keep-out mask=0x0220
+fleet keep-out mask=0x02f8
+fleet keep-out mask=0x03fc
+fleet keep-out mask=0x0000
+fleet keep-out mask=0x03fc
+fleet keep-out mask=0x0000
+fleet keep-out mask=0x03dc
+fleet keep-out mask=0x0000
+fleet keep-out mask=0x03dc
+fleet keep-out mask=0x0000
+fleet keep-out mask=0x03dc
+fleet keep-out mask=0x0000
+fleet keep-out mask=0x03dc
+fleet keep-out mask=0x0000
+fleet keep-out mask=0x03dc
+fleet keep-out mask=0x0000
+fleet keep-out mask=0x03dc
+fleet keep-out mask=0x0000

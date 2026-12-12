@@ -1,0 +1,94 @@
+Simulation started
+Floor package seed: 17
+0.00s  COMMAND LEASE EXPIRED   separation=2.100 m
+0.35s  WATCHDOG                separation=2.100 m
+0.55s  ALL OK                  separation=2.100 m
+0.60s  COMMAND LEASE EXPIRED   separation=2.100 m
+0.65s  ALL OK                  separation=2.100 m
+0.70s  COMMAND LEASE EXPIRED   separation=2.100 m
+0.75s  ALL OK                  separation=2.100 m
+0.80s  WATCHDOG                separation=2.100 m
+0.90s  ALL OK                  separation=2.100 m
+1.05s  COMMAND LEASE EXPIRED   separation=2.100 m
+1.15s  WATCHDOG                separation=2.100 m
+1.25s  ALL OK                  separation=2.100 m
+1.30s  COMMAND LEASE EXPIRED   separation=2.100 m
+1.35s  ALL OK                  separation=2.100 m
+1.40s  COMMAND LEASE EXPIRED   separation=2.100 m
+1.45s  ALL OK                  separation=2.100 m
+1.60s  WATCHDOG                separation=2.100 m
+1.75s  ALL OK                  separation=2.100 m
+1.90s  COMMAND LEASE EXPIRED   separation=2.100 m
+1.95s  WATCHDOG                separation=2.100 m
+2.00s  ALL OK                  separation=2.100 m
+2.15s  WATCHDOG                separation=2.100 m
+2.30s  ALL OK                  separation=2.100 m
+2.40s  WATCHDOG                separation=2.100 m
+2.55s  ALL OK                  separation=2.100 m
+2.90s  WATCHDOG                separation=1.963 m
+2.95s  ALL OK                  separation=1.963 m
+Injected host planner fault: R06 at (2.75, -1.83) drives at the obstacle 1.820 m away, host clearance disabled
+3.20s  COMMAND LEASE EXPIRED   separation=2.036 m
+3.30s  ALL OK                  separation=2.036 m
+3.45s  WATCHDOG                separation=1.932 m
+3.50s  ALL OK                  separation=1.932 m
+3.75s  WATCHDOG                separation=1.809 m
+3.80s  ALL OK                  separation=1.809 m
+4.00s  COMMAND LEASE EXPIRED   separation=1.746 m
+4.05s  ALL OK                  separation=1.746 m
+4.25s  WATCHDOG                separation=1.826 m
+4.35s  ALL OK                  separation=1.826 m
+4.50s  WATCHDOG                separation=1.948 m
+4.65s  ALL OK                  separation=1.948 m
+4.75s  COMMAND LEASE EXPIRED   separation=2.024 m
+4.85s  ALL OK                  separation=2.024 m
+5.05s  COMMAND LEASE EXPIRED   separation=2.024 m
+5.10s  ALL OK                  separation=2.024 m
+5.30s  COMMAND LEASE EXPIRED   separation=1.903 m
+5.45s  ALL OK                  separation=1.903 m
+5.55s  WATCHDOG                separation=1.818 m
+5.60s  ALL OK                  separation=1.818 m
+5.80s  WATCHDOG                separation=1.648 m
+5.90s  ALL OK                  separation=1.648 m
+6.15s  COMMAND LEASE EXPIRED   separation=1.435 m
+6.25s  KEEP-OUT STOP           separation=1.435 m
+6.40s  COMMAND LEASE EXPIRED   separation=1.308 m
+6.45s  KEEP-OUT STOP           separation=1.308 m
+6.90s  COMMAND LEASE EXPIRED   separation=1.100 m
+6.95s  KEEP-OUT STOP           separation=1.100 m
+7.20s  COMMAND LEASE EXPIRED   separation=1.100 m
+7.25s  WATCHDOG                separation=1.100 m
+7.30s  KEEP-OUT STOP           separation=1.100 m
+7.45s  COMMAND LEASE EXPIRED   separation=1.107 m
+7.55s  KEEP-OUT STOP           separation=1.107 m
+7.70s  COMMAND LEASE EXPIRED   separation=1.129 m
+7.75s  KEEP-OUT STOP           separation=1.129 m
+8.00s  COMMAND LEASE EXPIRED   separation=1.195 m
+8.10s  KEEP-OUT STOP           separation=1.195 m
+operator repositioned R06 outside the keep-out zone
+8.30s  WATCHDOG                separation=1.271 m
+R06 released by QNX after the reposition (OK)
+8.35s  KEEP-OUT SPEED LIMIT    separation=1.271 m
+8.40s  COMMAND LEASE EXPIRED   separation=1.293 m
+8.45s  KEEP-OUT SPEED LIMIT    separation=1.293 m
+8.60s  WATCHDOG                separation=1.365 m
+8.65s  KEEP-OUT SPEED LIMIT    separation=1.365 m
+8.80s  WATCHDOG                separation=1.444 m
+8.95s  KEEP-OUT SPEED LIMIT    separation=1.444 m
+9.10s  COMMAND LEASE EXPIRED   separation=1.529 m
+9.15s  KEEP-OUT SPEED LIMIT    separation=1.529 m
+9.35s  COMMAND LEASE EXPIRED   separation=1.652 m
+9.45s  KEEP-OUT SPEED LIMIT    separation=1.652 m
+9.70s  WATCHDOG                separation=1.816 m
+9.85s  KEEP-OUT SPEED LIMIT    separation=1.816 m
+9.95s  COMMAND LEASE EXPIRED   separation=1.884 m
+10.10s  KEEP-OUT SPEED LIMIT    separation=1.884 m
+10.25s  COMMAND LEASE EXPIRED   separation=1.989 m
+10.35s  KEEP-OUT SPEED LIMIT    separation=1.989 m
+10.50s  WATCHDOG                separation=2.097 m
+10.65s  KEEP-OUT SPEED LIMIT    separation=2.097 m
+10.80s  WATCHDOG                separation=2.100 m
+10.90s  KEEP-OUT SPEED LIMIT    separation=2.100 m
+Keep-out measurement: robot=R06 start=1.820 m first_slow=none stop_line_crossed_under=OK full speed stopped_at=0.332 m closest=0.332 m released=True
+Keep-out stop verified: R06 stopped 0.332 m from the obstacle (closest 0.332 m) and resumed
+Warehouse outcome directions=4 delivered=7 robots_delivered=7

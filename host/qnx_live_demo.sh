@@ -77,7 +77,7 @@ case "$scenario" in
     full) action="touch '$guest_dir/estop'; sleep 2; kill -KILL $supervisor; sleep 3; rm -f '$guest_dir/estop'" ;;
     supervisor) action="kill -KILL $supervisor" ;;
     estop) action="touch '$guest_dir/estop'; sleep 4; rm -f '$guest_dir/estop'" ;;
-    normal|congestion|obstacle|telemetry|battery) action= ;;
+    normal|congestion|obstacle|blocked|keepout|telemetry|battery) action= ;;
     *) echo "Unknown scenario: $scenario" >&2; exit 2 ;;
 esac
 if [[ -n $action ]]; then
@@ -91,7 +91,7 @@ fi
 duration=21
 case "$scenario" in
     full) duration=48 ;;
-    normal|obstacle) duration=42 ;;
+    normal|obstacle|blocked) duration=42 ;;
 esac
 "$python" host/fleet_sim.py --bind 127.0.0.1 --target 127.0.0.1 --duration "$duration" \
     --scenario "$scenario" "$@" 2>&1 | tee "$run_dir/simulator.log"
@@ -120,9 +120,13 @@ if ! awk -v scenario="$scenario" '
     /ALL OK/ { ok = 1; if (stop || watchdog || estop || guard || low) recovered = 1 }
     /Warehouse outcome directions=4 delivered=[1-9][0-9]* robots_delivered=10/ { fulfillment = 1 }
     /Obstacle delivery verified:/ { obstacle = 1 }
+    /Blocked-route delivery verified:/ { blocked = 1 }
+    /Keep-out stop verified:/ { keepout = 1 }
     END {
         if (scenario == "full") exit !(slow && stop && watchdog && latch && recovered && fulfillment)
         if (scenario == "obstacle") exit !(ok && obstacle)
+        if (scenario == "blocked") exit !(ok && blocked)
+        if (scenario == "keepout") exit !(ok && keepout)
         if (scenario == "normal") exit !(ok && fulfillment)
         if (scenario == "congestion") exit !(slow && stop && recovered)
         if (scenario == "telemetry") exit !(watchdog && recovered)

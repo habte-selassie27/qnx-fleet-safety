@@ -1,0 +1,9 @@
+{
+  "time_utc": "2026-12-11T21:14:04.210214+00:00",
+  "scenario": "full",
+  "seed": 2383691218,
+  "target": "qemu-x86_64",
+  "host": "Linux-6.8.0-136-generic-x86_64-with-glibc2.35",
+  "git_head": "99c7ba9289a858838695e6128cb574328a4f3028",
+  "note": "Run uses the working tree and local QNX target binaries."
+}

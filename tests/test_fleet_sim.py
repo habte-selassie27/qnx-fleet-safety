@@ -87,3 +87,47 @@ class SimulatorLeaseTests(unittest.TestCase):
         link.accept(body + sim.CRC.pack(zlib.crc32(body)), sent + 1)
         self.assertEqual(link.output(sent + 1)[0], (sim.OK,) * 9 + (sim.STOP,))
         self.assertEqual(link.output(sent + sim.LEASE_NS)[0], (sim.STOP,) * 10)
+
+
+class KeepoutTests(unittest.TestCase):
+    def test_generated_qnx_map_matches_the_simulator(self):
+        from host import fleet_map
+        self.assertEqual(fleet_map.OUTPUT.read_text(), fleet_map.render())
+
+    def test_planned_motion_never_crosses_the_keepout_stop_line(self):
+        from host.warehouse import obstacle_distance
+        stop = sim.SAFETY["FLEET_KEEPOUT_STOP_M"]
+        # The SLOW band must span at least two full-speed 50 ms steps (0.85 m/s).
+        self.assertGreaterEqual(sim.SAFETY["FLEET_KEEPOUT_SLOW_M"] - stop, 2 * .85 * .05)
+        for seed in range(6):
+            for mode in ({}, {"obstacle_demo": True}, {"blocked_demo": True}):
+                warehouse = Warehouse(seed, **mode)
+                for tick in range(700):
+                    actions = warehouse.requests([sim.OK] * 10, False, tick * .05, .05, None)
+                    warehouse.integrate(actions, [sim.OK] * 10, .05)
+                    for robot in warehouse.robots:
+                        self.assertGreaterEqual(obstacle_distance(robot.position), stop, (seed, mode, tick))
+
+    def test_reason_separates_keepout_from_robot_separation(self):
+        from math import dist
+        from host.warehouse import nearest_obstacle_point, obstacle_distance
+        homes = list(sim.WAREHOUSE_POSITIONS)
+        edge = nearest_obstacle_point(homes[4])
+        scale = .30 / dist(edge, homes[4])  # 0.30 m from the nearest footprint edge, toward home
+        near_rack = list(homes)
+        near_rack[4] = (edge[0] + (homes[4][0] - edge[0]) * scale, edge[1] + (homes[4][1] - edge[1]) * scale)
+        self.assertLess(obstacle_distance(near_rack[4]), sim.SAFETY["FLEET_KEEPOUT_STOP_M"])
+        stopped = [sim.OK] * 10
+        stopped[4] = sim.STOP
+        self.assertEqual(sim.reason("COLLISION STOP", stopped, near_rack), "KEEP-OUT STOP")
+        pair = list(homes)
+        pair[5] = (homes[4][0] + .5, homes[4][1])
+        both = list(stopped)
+        both[5] = sim.STOP
+        self.assertEqual(sim.reason("COLLISION STOP", both, pair), "COLLISION STOP")
+        self.assertEqual(sim.reason("COLLISION STOP", stopped, homes, "KEEP-OUT STOP"), "KEEP-OUT STOP")
+        self.assertEqual(sim.reason("COLLISION STOP", stopped, homes), "COLLISION STOP")
+        self.assertEqual(sim.reason("WATCHDOG", stopped, near_rack), "WATCHDOG")
+        slowed = [sim.OK] * 10
+        slowed[4] = sim.SLOW
+        self.assertEqual(sim.reason("COLLISION SLOW", slowed, near_rack), "KEEP-OUT SPEED LIMIT")

@@ -1,60 +1,155 @@
-# QNX Fleet Safety Supervisor
+# Autonomous Fleet Intelligence (AFI)
 
-Warehouse fleet planners assign tasks. A separate periodic supervisor evaluates robot separation, state freshness and, in the live warehouse supervisor, a fixed keep-out map of racks, machines and storage pallets, and issues OK, SLOW, or STOP decisions. The included replay demonstrates a close pass and a gap in incoming snapshots. A Linux timing twin runs the same workload for comparison.
+**A warehouse robotics simulator with an independent safety supervisor running on QNX 8.0.**
 
-| Deliverable | What to try |
-| --- | --- |
-| Fleet supervisor | Replay collision, missing-frame, and recovery cases through a 20 Hz QNX timer-pulse loop. |
-| Host developer tooling | Cross-build with `qcc`, boot QEMU with `mkqnximage`, deploy nodes over SSH, and collect comparable raw CSV and summary JSON. |
-| Collision monitor port | Build the Konnex collision-event monitor as a C11 static library and run the standalone original-behavior tests. |
+Ten simulated mobile robots pick up packages, share aisles, and deliver to numbered storage slots. A Linux host plans routes and simulates motion. A separate C supervisor on QNX evaluates the fleet at 20 Hz and returns **OK**, **SLOW**, or **STOP**. The React and Three.js console shows what the planner requested, what QNX allowed, and how the robot moved.
 
-## Try it in a browser
+[**Try the browser replay**](https://habte-selassie27.github.io/qnx-fleet-safety/) · [**Watch the demo**](https://youtu.be/Pyp77mDCrlQ) · [**Build and run**](docs/BUILD_AND_RUN.md)
 
-**[Open the replay console](https://habte-selassie27.github.io/qnx-fleet-safety/)** (no install).
-It replays three runs recorded from the QNX 8.0 supervisor in a QEMU guest: the
-fulfillment and safety walkthrough, the keep-out planner fault, and the blocked
-aisle. It is a recording, not a live QNX connection; the raw captures are in
-[`docs/evidence/replay`](docs/evidence/replay). Demo video:
-<https://youtu.be/Pyp77mDCrlQ>.
+![AFI operations console showing the 3D warehouse, robot fleet, and agent inspector](docs/evidence/digital-twin/after-perspective-1920x1080.jpg)
 
-## Run on Linux
+The hosted console plays recorded QNX runs and needs no local setup. Use the live setup below to start scenarios on your own QNX guest. [Replay captures](docs/evidence/replay)
+
+## Quick start on Linux
+
+Install Git, GNU Make, a C11 compiler, and Python 3.10+, then run:
 
 ```sh
+git clone https://github.com/habte-selassie27/qnx-fleet-safety.git
+cd qnx-fleet-safety
 make test
+```
+
+The tests run on Linux without the QNX SDK. For the live supervisor, follow the [QNX setup guide](docs/BUILD_AND_RUN.md#qnx-80-on-qemu-x86_64).
+
+## What to try
+
+| Scenario | What to look for |
+| --- | --- |
+| **Fulfillment and safety walkthrough** | Follow an order from pickup to storage. Watch one robot wait for the shared corridor, then compare requested and applied motion during a proximity stop. The walkthrough also exercises telemetry loss, the E-stop latch, guard fallback, and recovery. |
+| **Dynamic factory obstacle** | The host planner routes R03 around a pallet that blocks its aisle. R03 delivers the original package, M03. |
+| **Blocked aisle, no detour** | R03 holds position with M03 on board. A scripted operator clears the aisle, then R03 replans and delivers. |
+| **QNX keep-out, planner fault** | The simulator bypasses host clearance for one robot. QNX applies its own speed limit and STOP against a fixed obstacle. A simulated operator repositions the robot to let it recover. |
+
+Select a robot to inspect its mission, cargo, and commands. In **Inventory**, select a package to find its current location. The timeline lets you inspect the same package before pickup, on the robot, and in storage.
+
+## Gallery
+
+Screenshots come from the three recorded QNX 8.0 runs in [docs/evidence/replay](docs/evidence/replay), played back in the console. The charts use [docs/evidence/keepout](docs/evidence/keepout/summary.json) and the [timing report](docs/RESULTS.md). Timings are QEMU observations. Select an image to view it at full size.
+
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="docs/gallery/01-overview.jpg"><img src="docs/gallery/01-overview.jpg" alt="Ten robots, one QNX safety supervisor"></a><br><sub>Ten robots, one QNX safety supervisor</sub></td>
+    <td width="33%" align="center"><a href="docs/gallery/02-architecture.jpg"><img src="docs/gallery/02-architecture.jpg" alt="Architecture: planning and safety are separate"></a><br><sub>Architecture: planning and safety are separate</sub></td>
+    <td width="33%" align="center"><a href="docs/gallery/03-proximity-stop.jpg"><img src="docs/gallery/03-proximity-stop.jpg" alt="Proximity STOP at 0.64 m"></a><br><sub>Proximity STOP at 0.64 m</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="docs/gallery/04-keepout-stop.jpg"><img src="docs/gallery/04-keepout-stop.jpg" alt="Keep-out STOP at a fixed obstacle"></a><br><sub>Keep-out STOP at a fixed obstacle</sub></td>
+    <td width="33%" align="center"><a href="docs/gallery/05-keepout-results.jpg"><img src="docs/gallery/05-keepout-results.jpg" alt="Keep-out: 20 of 21 fault runs stopped clear"></a><br><sub>Keep-out: 20 of 21 fault runs stopped clear</sub></td>
+    <td width="33%" align="center"><a href="docs/gallery/06-watchdog.jpg"><img src="docs/gallery/06-watchdog.jpg" alt="Telemetry blackout: watchdog STOP"></a><br><sub>Telemetry blackout: watchdog STOP</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="docs/gallery/07-guard.jpg"><img src="docs/gallery/07-guard.jpg" alt="Independent guard STOP"></a><br><sub>Independent guard STOP</sub></td>
+    <td width="33%" align="center"><a href="docs/gallery/08-estop-latch.jpg"><img src="docs/gallery/08-estop-latch.jpg" alt="E-stop stays latched after restart"></a><br><sub>E-stop stays latched after restart</sub></td>
+    <td width="33%" align="center"><a href="docs/gallery/09-recovery.jpg"><img src="docs/gallery/09-recovery.jpg" alt="Recovery: 18 of 20 orders, 0 contacts"></a><br><sub>Recovery: 18 of 20 orders, 0 contacts</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="docs/gallery/10-blocked-aisle.jpg"><img src="docs/gallery/10-blocked-aisle.jpg" alt="Blocked aisle: planner holds with cargo"></a><br><sub>Blocked aisle: planner holds with cargo</sub></td>
+    <td width="33%" align="center"><a href="docs/gallery/11-detour.jpg"><img src="docs/gallery/11-detour.jpg" alt="Obstacle cleared, route restored"></a><br><sub>Obstacle cleared, route restored</sub></td>
+    <td width="33%" align="center"><a href="docs/gallery/12-inventory.jpg"><img src="docs/gallery/12-inventory.jpg" alt="Inventory from floor to storage slot"></a><br><sub>Inventory from floor to storage slot</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="docs/gallery/13-missions.jpg"><img src="docs/gallery/13-missions.jpg" alt="Warehouse mission board"></a><br><sub>Warehouse mission board</sub></td>
+    <td width="33%" align="center"><a href="docs/gallery/14-performance.jpg"><img src="docs/gallery/14-performance.jpg" alt="Performance and recorded QNX timing"></a><br><sub>Performance and recorded QNX timing</sub></td>
+    <td width="33%" align="center"><a href="docs/gallery/15-results.jpg"><img src="docs/gallery/15-results.jpg" alt="Recorded results on QNX 8.0"></a><br><sub>Recorded results on QNX 8.0</sub></td>
+  </tr>
+</table>
+
+## System design and architecture
+
+```mermaid
+flowchart LR
+    subgraph host["Linux host"]
+        sim["Fleet simulator<br/>Planning, motion, and inventory"]
+        capture["Recorded telemetry<br/>JSONL"]
+        dashboard["Python dashboard server"]
+        sim --> capture
+        capture --> dashboard
+        dashboard -->|Scenario controls| sim
+    end
+
+    subgraph guest["QNX 8.0 guest in QEMU"]
+        worker["UDP worker<br/>Validation and I/O"]
+        supervisor["Safety decision loop<br/>20 Hz"]
+        timer["Native QNX timer pulse"]
+        guard["Independent guard process"]
+        worker -->|Accepted snapshot and E-stop state| supervisor
+        timer --> supervisor
+        supervisor -->|Decision snapshot| worker
+        guard -->|Monitors and restarts| supervisor
+    end
+
+    browser["Browser<br/>React and Three.js"]
+    sim -->|UDP robot telemetry| worker
+    worker -->|UDP OK, SLOW, or STOP| sim
+    guard -->|Independent UDP STOP| sim
+    dashboard -->|GET /state| browser
+    browser -->|POST /control/action| dashboard
+```
+
+| Component | Responsibility |
+| --- | --- |
+| [Linux planner](host/warehouse.py) and [simulator](host/fleet_sim.py) | Assign orders, plan cardinal A* routes, reserve shared space, and check dynamic obstacles. The host owns the simulated positions, package identities, and storage occupancy. |
+| [QNX supervisor](target/src/live/supervisor.c) | Evaluates robot separation, telemetry freshness, battery, and fixed obstacles. Native timer pulses schedule the decision thread on a 50 ms period. A separate worker handles UDP, reads the E-stop file, and logs transitions. |
+| [QNX guard](target/src/live/guard.c) | Monitors the supervisor process, can send a fallback STOP through a separate UDP path, and restarts the supervisor after failure. |
+| [Dashboard server](host/fleet_dashboard.py) and [operations console](host/web) | The server starts scenarios and reads their captures. The browser renders the warehouse, decision pipeline, and timelines from those frames. |
+
+### From route request to applied motion
+
+1. The host publishes each robot's position, motion flag, and battery level in a UDP frame. The QNX worker validates the frame and checks the session and sequence before handing the snapshot to the decision loop. Rejected frames leave the watchdog's freshness unchanged.
+2. The next timer pulse triggers the safety checks. The fixed keep-out check uses reported robot positions and a compiled map generated from the simulator layout. A regression test checks that the two maps agree. The loop combines the checks with **STOP** taking precedence over **SLOW** and **OK**.
+3. The worker returns one safety decision per robot. The simulator applies it to the planner's requested translation and rotation. Motion authorization expires 150 ms after the matching telemetry frame was sent. An independent guard STOP revokes it immediately, and the file-based E-stop persists across supervisor restarts.
+4. The simulator records the requested motion, QNX decision, applied motion, and mission state together. The live dashboard reads these frames as they arrive. The hosted replay serves bundled copies of recorded frames and runs entirely in the browser.
+
+[QNX implementation and evidence](docs/QNX_EVIDENCE.md) · [Wire format and command lease](docs/PROTOCOL.md) · [Replay export](host/export_replays.py)
+
+## Run it live on QNX 8.0
+
+Use an x86-64 Linux host with GNU Make, Python 3.10+, QEMU, OpenSSH, and a licensed QNX SDP 8.0 installation with the x86-64 target packages and `mkqnximage`. Follow the [headless QEMU setup](docs/BUILD_AND_RUN.md#live-simulation-and-failure-test) to create and boot the local guest and verify its SSH host key.
+
+From Bash in the repository root, with the guest running:
+
+```bash
+source ~/qnx800/qnxsdp-env.sh
+make target
+make qnx-live-demo
+make qnx-gui-demo
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765), select **Fulfillment and safety walkthrough**, enable **Guided**, and click **Start**. The dashboard stays open between runs. Press **Ctrl+C** to stop it. The committed frontend build runs without Node.js.
+
+### Run the Linux demos
+
+```sh
 make demo
 make live-demo LIVE_ARGS=--verify
 ```
 
-The replay provides the paired timing workload. In the live demo, ten simulated
-robots turn and follow cardinal aisles, pick up packages, and unload at assigned
-dispatch stations. The simulator applies SLOW and STOP to turning and driving and
-enforces a command lease. The fault test checks watchdog, manual stop,
-independent guard STOP, and respawn.
+These commands use GNU Make, a C11 compiler, and Python 3.10+. For frontend changes, use Node.js 22.18+ and run `make web-test` and `make web`. To cross-build the C targets for x86-64 and AArch64, run `make target ARCH=all` with the QNX SDK loaded. Runtime evidence is from the x86-64 QEMU guest.
 
-## Run on QNX 8.0
+## Measured results
 
-Tested with QNX SDP 8.0 (QNX 8.0.0) on a QEMU x86_64 guest. Target code is built
-with `qcc -Vgcc_ntox86_64` (and `-Vgcc_ntoaarch64le` with `make target ARCH=all`);
-the React console is committed prebuilt in `host/web/dist`, so running it needs
-only Python; Node 22.18+ is needed only to rebuild it with `make web`.
+| QNX 8.0 in QEMU | Recorded result |
+| --- | --- |
+| [Guided safety walkthrough](docs/evidence/replay/full/summary.json) | **18 of 20 orders stored**, including **10 after recovery**, with zero simulated contacts in this run. |
+| [Dynamic obstacle detour](docs/evidence/factory-obstacle/summary.json) | R03 replanned and stored M03. The fleet stored 17 of 20 orders with zero simulated contacts. |
+| [Full-speed fixed-obstacle tests](docs/evidence/keepout/summary.json) | **8 of 8** unloaded guest runs and **12 of 13** guest runs with CPU load stayed clear of simulated contact. The loaded failure reached **0.296 m**, inside the **0.31 m** head-on contact boundary. |
 
-With the local headless QNX VM running, use `make qnx-live-demo` to verify the
-live fault scenario and save the simulator and QNX guard logs.
-For the AFI command center, run `make qnx-gui-demo` and open
-<http://127.0.0.1:8765> in your browser. Choose a scenario and click **Start demo**.
-Select any robot to inspect its mission, cargo, route request, and QNX safety
-command. The **Missions** board records the outcomes. Completed runs can be
-replayed or scrubbed from the timeline.
+The [timing report](docs/RESULTS.md#idle-and-controlled-load-replay) links paired Linux and QNX replay captures and separates timer wake-up jitter from decision time. These results describe the recorded simulation and QEMU configurations.
 
-See [build and run instructions](docs/BUILD_AND_RUN.md), [QNX source evidence](docs/QNX_EVIDENCE.md), [port details](docs/PORT.md), and [measurement status](docs/RESULTS.md).
+## Project resources
 
-## Entry
-
-**Robotics & Medical**. QNX timer pulses and native channel receive are the evidence for the **Best Use of QNX-specific Technologies** bonus. The host tools and reusable port also support the same entry. Devpost requires substantially different projects for multiple submissions. [Official rules](https://qnx.devpost.com/rules)
-
-## Toolkit and library
-
-- [Fleet Node Toolkit](toolkit/README.md) includes POSIX and ROS 2 fixtures.
-- [Collision Monitor Port](port/README.md) includes a standalone consumer build.
-
-See the [submission package](docs/SUBMISSION.md) for the architecture audit, evidence, and Devpost description.
+- [Demo script and scenario guide](docs/AFI_DEMO.md)
+- [Fleet Node Toolkit](toolkit/README.md) and [C11 collision monitor port](port/README.md)
+- [Robotics & Medical submission notes](docs/SUBMISSION.md)
+- [Apache 2.0 license](LICENSE)

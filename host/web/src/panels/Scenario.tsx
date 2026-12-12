@@ -160,7 +160,10 @@ function describe(state: Frame, frames: Frame[], cursor: number, phase: string, 
       (waiting >= 0 ? ' · R' + tag(waiting) + ' waits for the shared corridor (host traffic planning, not a QNX stop)' : '') + '.' };
   }
   const [name, affected] = incident;
-  const robot = affected.length && affected.length < state.positions.length ? affected[0] : undefined;
+  // Show the most severely commanded robot (STOP before SLOW), not simply the first affected one.
+  const rank = (index: number) => ({ STOP: 2, SLOW: 1 } as Record<string, number>)[recent.commands[index]] ?? 0;
+  const worst = [...affected].sort((a, b) => rank(b) - rank(a) || a - b)[0];
+  const robot = affected.length && affected.length < state.positions.length ? worst : undefined;
   if (state.status === 'ALL OK' && state.missions.some(mission => mission.completed != null)) {
     const done = state.missions.filter(mission => mission.completed != null);
     const latest = done.reduce((a, b) => (a.completed! > b.completed! ? a : b));

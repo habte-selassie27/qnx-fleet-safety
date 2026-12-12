@@ -1,0 +1,29 @@
+{
+  "sample_count": 120,
+  "period_sample_count": 119,
+  "duration_ns": 5949962634,
+  "absolute_period_jitter_ns": {
+    "p50": 9056,
+    "p99": 181357,
+    "p99.9": 209264,
+    "max": 209264
+  },
+  "wakeup_lateness_ns": {
+    "p50": 70320,
+    "p99": 106527,
+    "p99.9": 284804,
+    "max": 284804
+  },
+  "decision_time_ns": {
+    "p50": 2635,
+    "p99": 4739,
+    "p99.9": 10910,
+    "max": 10910
+  },
+  "deadline_misses": 0,
+  "watchdog_frame_age_ns_at_stop": [
+    100064817,
+    100034954,
+    100068629
+  ]
+}

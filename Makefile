@@ -1,233 +1,85 @@
-# Makefile — QNX Fleet Safety Supervisor (host-side fleet stack)
-# All targets are defined upfront (BUILD.md §3 / AGENTS.md §9.1).
-# Targets for future phases print STUB status until implemented — no fabricated behavior.
+.PHONY: all test target image run bench demo export
+all: test
+CC ?= cc
+ARCH ?= x86_64
+PYTHON ?= python3
+CPPFLAGS += -Itarget/include
+CFLAGS += -std=c11 -O2 -Wall -Wextra -Werror
+HEADERS := $(wildcard target/include/*.h)
+REPLAY := target/src/core/replay.c host/linux_timer.c
+CORE := target/src/core/fleet_core.c target/src/core/contact.c
+FLEETCTL := $(PYTHON) host/fleetctl.py
 
-.PHONY: benchmark-unified mlflow-ingest mlflow-ui verify-consensus echo-policy-image verify-logs sim-backend
-.PHONY: help setup demo sim sim-world sim-robots backend frontend build \
-	benchmark benchmark-single test test-unit test-integration test-sim test-e2e \
-	test-frontend lint lint-fix train-mappo train-mappo-quick evaluate-mappo \
-	db-migrate db-reset \
-	db-seed docs clean clean-results
+target:
+ifeq ($(ARCH),all)
+	$(MAKE) -C target ARCH=x86_64
+	$(MAKE) -C target ARCH=aarch64le
+else
+	$(MAKE) -C target ARCH=$(ARCH)
+endif
 
-# Prefer the project venv. On a fresh checkout, .venv may not exist yet; setup
-# creates it. Never silently use a system Python that lacks the dependencies.
-PYTHON ?= $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
-PYTEST := $(PYTHON) -m pytest
-SEEDS ?= 1000-1009
-OUTPUT ?= experiments/results/mappo_eval
-CHECKPOINT ?=
+build/linux/fleet-agent: $(REPLAY) $(CORE) $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(REPLAY) $(CORE) -lm -o $@
 
-# ─── Setup ──────────────────────────────────────────────────────────────────
+build/linux/test-core: tests/test_core.c $(CORE) $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(CORE) -lm -o $@
 
-setup:
-	@bash scripts/setup.sh
+build/linux/contact-test: tests/test_contact.c target/src/core/contact.c $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< target/src/core/contact.c -lm -o $@
 
-# ─── Demo (Law 3: must work with one command by Phase 10) ───────────────────
+test: build/linux/test-wire build/linux/test-core build/linux/contact-test build/linux/fleet-agent
+	build/linux/test-core
+	build/linux/test-wire
+	build/linux/contact-test
+	$(PYTHON) -m unittest discover -s tests
 
-demo:
-	@bash scripts/demo.sh
+image:
+	$(FLEETCTL) image
 
-# ─── Simulation (Phase 1) ───────────────────────────────────────────────────
-# Gazebo Harmonic + ROS 2 Humble run inside the `gazebo` container (see
-# simulation/Dockerfile.gazebo). The container entrypoint launches the
-# warehouse world + robots + gz<->ROS bridge; the targets below expose the
-# same container in different modes.
-# NOTE: the first `make sim` pulls/boots a multi-GB image and needs a
-# display/EGL for rendering (headless: set DISPLAY= or run in the container).
+run:
+	$(FLEETCTL) boot
 
-sim:
-	@docker compose up --build gazebo
+bench:
+	$(FLEETCTL) bench $(BENCH_ARGS)
 
-sim-world:
-	@docker compose run --rm --entrypoint bash gazebo -lc \
-		"source /opt/ros/humble/setup.bash && source /workspace/install/setup.bash && ros2 launch simulation warehouse.launch.py"
+demo: build/linux/fleet-agent
+	$(FLEETCTL) demo $(DEMO_ARGS)
 
-sim-robots:
-	@docker compose exec gazebo bash -lc \
-		"source /opt/ros/humble/setup.bash && source /workspace/install/setup.bash && ros2 launch simulation multi_robot.launch.py"
+export:
+	@test -n "$(DEST)" || { echo 'Usage: make export DEST=/path/to/new-repo' >&2; exit 2; }
+	$(FLEETCTL) export "$(DEST)"
 
-sim-up:
-	@docker compose up --build -d gazebo
+build/linux/fleet-supervisor: target/src/live/supervisor.c target/src/live/net.c target/src/core/fleet_wire.c $(CORE) host/linux_timer.c $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c,$^) -pthread -lm -o $@
 
-sim-down:
-	@docker compose down
+.PHONY: live-demo qnx-live-demo qnx-gui-demo qnx-gui-background qnx-gui-foreground qnx-gui-stop
+live-demo: build/linux/fleet-supervisor build/linux/fleet-guard
+	$(PYTHON) host/fleet_sim.py --bind 127.0.0.1 --port 47100 --sim-port 47101 \
+		--guard-port 47102 --sim-guard-port 47103 \
+		--local-supervisor build/linux/fleet-supervisor --local-guard build/linux/fleet-guard $(LIVE_ARGS)
 
-sim-logs:
-	@docker compose logs -f gazebo
+qnx-live-demo:
+	PYTHON="$(PYTHON)" bash host/qnx_live_demo.sh
 
-sim-test:
-	@echo "=== Gazebo-gated sim tests ==="
-	@echo "BLOCKED on this host: no gz/ros2 binary on PATH (ROS 2 + Gazebo are containerized)."
-	@echo "The sim tests in tests/simulation/ self-skip accordingly."
-	@echo "See docs/simulation.md for exact repro steps to run them inside the container."
-	@echo "Running the inert-mode unit tests instead:"
-	@$(PYTEST) tests/unit/test_gazebo_adapter.py tests/unit/test_ros_bridge.py -v --tb=short
+qnx-gui-demo: qnx-gui-foreground
 
-# ─── Services ───────────────────────────────────────────────────────────────
+qnx-gui-background:
+	$(PYTHON) host/fleet_dashboard.py --background
 
-backend:
-	@$(PYTHON) -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
+qnx-gui-foreground:
+	$(PYTHON) host/fleet_dashboard.py
 
-frontend:
-	@cd frontend && npm run dev
+qnx-gui-stop:
+	$(PYTHON) host/fleet_dashboard.py --stop
 
-build:
-	@docker-compose build
+build/linux/fleet-guard: target/src/live/guard.c target/src/live/net.c $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c,$^) -o $@
 
-# ─── Benchmarking (Phase 3) ─────────────────────────────────────────────────
-
-benchmark:
-	@$(PYTHON) experiments/scripts/run_experiment.py --all --report
-
-benchmark-single:
-	@$(PYTHON) experiments/scripts/run_experiment.py \
-		--config experiments/configs/$(EXP).yaml \
-		--report
-
-# ─── Testing ────────────────────────────────────────────────────────────────
-
-test:
-	@$(PYTEST) tests/unit tests/integration \
-		-v \
-		--tb=short \
-		--strict-markers \
-		--cov=. \
-		--cov-report=term-missing
-
-test-unit:
-	@$(PYTEST) tests/unit -v --tb=short
-
-test-integration:
-	@$(PYTEST) tests/integration -v --tb=short
-
-test-sim:
-	@$(PYTEST) tests/simulation -v --tb=short -m simulation
-
-test-e2e:
-	@$(PYTEST) tests/e2e -v --tb=short -m e2e
-
-test-frontend:
-	@cd frontend && npm run test:unit
-
-# ─── Linting ────────────────────────────────────────────────────────────────
-
-lint:
-	@echo "=== Python lint ==="
-	@$(PYTHON) -m ruff check .
-	@$(PYTHON) -m ruff format --check .
-	@$(PYTHON) -m mypy . --ignore-missing-imports --explicit-package-bases
-	@$(PYTHON) -m bandit -r . -ll -c pyproject.toml
-	@echo "=== TypeScript lint ==="
-	@cd frontend && npm run lint && npm run type-check
-	@echo "All lint checks passed."
-
-lint-fix:
-	@$(PYTHON) -m ruff check . --fix
-	@$(PYTHON) -m ruff format .
-	@cd frontend && npm run lint:fix
-
-# ─── ML Training (Phase 4) ──────────────────────────────────────────────────
-
-train-mappo:
-	@$(PYTHON) ml/training/train.py \
-		--config ml/policies/mappo/config.yaml \
-		--seed 42 \
-		--total-timesteps 5000000
-
-train-mappo-quick:
-	@$(PYTHON) ml/training/train.py \
-		--config ml/policies/mappo/config.yaml \
-		--seed 42 \
-		--total-timesteps 100000
-
-evaluate-mappo:
-	@test -n "$(CHECKPOINT)" || (echo "Usage: make evaluate-mappo CHECKPOINT=ml/checkpoints/step_N.pt"; exit 1)
-	@$(PYTHON) experiments/scripts/evaluate_mappo.py \
-		--checkpoint "$(CHECKPOINT)" \
-		--seeds "$(SEEDS)" \
-		--output "$(OUTPUT)"
-
-# ─── Database ───────────────────────────────────────────────────────────────
-
-db-migrate:
-	@$(PYTHON) -m alembic upgrade head
-
-db-reset:
-	@$(PYTHON) -m alembic downgrade base
-	@$(PYTHON) -m alembic upgrade head
-
-db-seed:
-	@$(PYTHON) backend/db/seed.py
-
-# ─── Documentation ──────────────────────────────────────────────────────────
-
-docs:
-	@echo "Documentation index:"
-	@ls -la docs/
-
-# ─── Cleanup ────────────────────────────────────────────────────────────────
-
-clean:
-	@docker-compose down -v
-	@find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	@find . -type d -name .pytest_cache -exec rm -rf {} + 2>/dev/null || true
-	@find . -name "*.pyc" -delete
-	@cd frontend && rm -rf dist node_modules 2>/dev/null || true
-	@echo "Clean complete."
-
-clean-results:
-	@echo "WARNING: This deletes all benchmark results."
-	@read -p "Type 'yes' to confirm: " confirm && [ "$$confirm" = "yes" ] || exit 1
-	@find experiments/results -name "*.json" -delete
-	@find experiments/results -name "*.jsonl" -delete
-	@echo "Results cleared."
-
-# ─── Reproducibility verification (Phase 6) ─────────────────────────────────
-
-verify-repro:
-	@$(PYTHON) scripts/verify_reproducibility.py
-
-# Real-container consensus: two independent validators must agree within ±0.5.
-# Requires the committed echo policy image (see validator/examples/echo_policy).
-verify-consensus:
-	@$(PYTHON) scripts/verify_consensus.py
-
-echo-policy-image:
-	@docker build -t konnex-echo-policy validator/examples/echo_policy
-
-# Benchmark log integrity: row counts, run ids, duplicate seeds, git metadata.
-verify-logs:
-	@$(PYTHON) scripts/verify_benchmark_logs.py
-
-# Unified cross-harness benchmark: every policy scored inside FleetEnv.
-benchmark-unified:
-	@$(PYTHON) experiments/scripts/benchmark_fleet_env.py --seeds $(SEEDS)
-
-# File-backed MLflow evidence (no server needed).
-mlflow-ingest:
-	@$(PYTHON) -m ml.tracking.ingest
-
-mlflow-ui:
-	@$(PYTHON) -m mlflow ui --backend-store-uri ./mlruns
-
-# Backend + Gazebo with live ROS 2 telemetry (simulation profile).
-sim-backend:
-	@docker compose --profile simulation up -d gazebo backend-sim
-	@echo "Gazebo-backed backend: http://localhost:8001/docs"
-
-# ─── Help ───────────────────────────────────────────────────────────────────
-
-help:
-	@echo ""
-	@echo "QNX Fleet Safety — Make Targets"
-	@echo "================================================"
-	@echo ""
-	@echo "  make setup          Install all dependencies"
-	@echo "  make demo           Launch full demo stack"
-	@echo "  make benchmark      Run complete benchmark suite"
-	@echo "  make test           Run unit + integration tests"
-	@echo "  make lint           Run all linters"
-	@echo "  make train-mappo    Train MAPPO policy"
-	@echo "  make evaluate-mappo CHECKPOINT=...  Evaluate a trained MAPPO checkpoint"
-	@echo "  make clean          Clean build artifacts"
-	@echo ""
+build/linux/test-wire: tests/test_wire.c target/src/core/fleet_wire.c $(CORE) $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c,$^) -lm -o $@

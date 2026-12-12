@@ -1,0 +1,8 @@
+{
+  "name": "fleet-ros-state",
+  "arch": "x86_64",
+  "build": "cmake",
+  "source": ".",
+  "runtime": ["/opt/ros/jazzy/lib"],
+  "args": ["sub"]
+}

@@ -1,0 +1,12 @@
+QEMU guest: QNX 8.0.0 x86_64
+Simulation started
+Floor package seed: 2162501288
+0.00s  COMMAND LEASE EXPIRED   separation=2.100 m
+0.15s  ALL OK                  separation=2.100 m
+Obstacle replan robot=3 waypoints=3
+Obstacle delivery verified: M03
+Warehouse outcome directions=4 delivered=18 robots_delivered=10
+supervisor pid=42471445
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo.Cuvsp7/estop
+telemetry invalid=0 rejected=1
+QNX live scenario checks passed. Logs are in build/qemu-live/run.v1mm58

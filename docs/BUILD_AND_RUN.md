@@ -70,11 +70,19 @@ Run `make qnx-live-demo` for the same fault scenario on the local headless QNX
 VM. The command deploys the x86_64 binaries from `make target`, verifies the
 scenario, and saves logs to a new directory under `build/qemu-live/`.
 
-Run `make qnx-gui-demo` and open <http://127.0.0.1:8765> in a Linux browser. The
-dashboard stays available between runs and waits for **Start demo**. The full
+Run `make web` once (Node.js 22.18 or later; it runs `npm ci` and builds the React
+console into `host/web/dist`), then `make qnx-gui-demo`, and open
+<http://127.0.0.1:8765> in a Linux browser. Without a build the dashboard serves the
+dependency-free legacy page; with one, the legacy page remains at `/legacy`.
+`make web-test` runs the console's typecheck and its tests against a recorded QNX
+capture. For UI development, run `npm run dev` in `host/web` with the dashboard running;
+Vite proxies `/state` and `/control` to `AFI_BACKEND` (default
+`http://127.0.0.1:8765`). The dashboard stays available between runs and waits for
+**Start**. The full
 walkthrough starts package fulfillment, introduces a controlled proximity event,
 then exercises telemetry loss, the manual E-stop latch, and supervisor restart
-before allowing missions to continue. Presets also show normal fulfillment, the **Dynamic factory obstacle** challenge,
+before allowing missions to continue. Presets also show normal fulfillment, the **Dynamic factory obstacle** and
+**Blocked aisle, no detour** challenges,
 an isolated low-battery robot, and individual safety scenarios. **Pause** holds the
 simulated motion and scenario clock while QNX and its safety timers continue to
 run. An already triggered QNX fault can complete during the pause. **Reset**
@@ -85,8 +93,8 @@ recorded frames from the selected run. Each run saves `telemetry.jsonl`,
 `make qnx-gui-demo` runs the dashboard in your terminal. Press **Ctrl+C** to
 stop it. For an optional detached session, use `make qnx-gui-background` and
 stop it with `make qnx-gui-stop`. The QNX VM must stay running. Turn on
-**Repeat scenario** and click
-**Start demo** once to run the selected scenario again five seconds after each
+**Repeat** and click
+**Start** once to run the selected scenario again five seconds after each
 successful completion, even if the browser is closed. Turn repeat off to let
 the current run finish without another start, or click **Reset** to end the run
 and turn repeat off. A failed run turns repeat off and displays the error.
@@ -104,8 +112,8 @@ the guided mode, camera, and analytics.
 The standby view previews 20 packages for the next run. Each new run scatters 16
 packages at seeded positions along reachable side aisles. Four packages start
 at the two central staging points used by the fault scenario. A collected
-package rides on its assigned robot and appears as a turquoise crate in its
-assigned storage slot once unloaded. **Inventory** lists each package with its
+package keeps one box for its whole life: it rides on its robot's cargo deck and then
+rests in its assigned storage slot (teal tape) once unloaded. **Inventory** lists each package with its
 state, robot, timestamps, and storage slot. Click a package ID to focus that
 location. If both slots at a destination are occupied, the robot keeps its
 cargo and waits for storage. At the end of the run, the dashboard reports
@@ -115,15 +123,78 @@ terminal without the dashboard, pass `--seed` to the QNX wrapper.
 ```sh
 FLEET_SCENARIO=normal bash host/qnx_live_demo.sh --seed 17
 FLEET_SCENARIO=obstacle bash host/qnx_live_demo.sh --seed 17
+FLEET_SCENARIO=blocked bash host/qnx_live_demo.sh --seed 17
 ```
 
 The host planner uses a cardinal A* waypoint graph with clearance around racks,
 storage pallets and machine footprints, plus a central intersection reservation.
 In the obstacle scenario the simulator inserts a pallet across R03’s original
 delivery route, removes the intersecting graph edges, and keeps the pallet in
-place while R03 follows a detour and stores M03. The host checks static and dynamic
+place while R03 follows a detour and stores M03. In the blocked scenario the same
+pallet closes R03’s only aisle to its storage bay and no detour exists. R03 holds
+position with M03 on board and reports `Route blocked`; the order is not failed.
+After 6 s a scripted, logged operator action clears the pallet. The planner
+restores the aisle, and R03 replans and stores M03. If the aisle stays blocked
+for 20 s, the order fails with `Destination is unreachable` and the robot keeps
+the cargo. The host checks static and dynamic
 obstacle clearance. QNX evaluates robot telemetry and independently gates the
-commands it supervises. The QNX wire format already carries
+commands it supervises.
+
+The live supervisor also checks each reported robot centre against a fixed
+keep-out map of the 26 racks, factory machines and storage pallets. The map is
+compiled into the target from `target/src/core/fleet_map.c`, which
+`host/fleet_map.py` generates from the simulator's `PHYSICAL_OBSTACLES`; a test
+fails if the two differ. Below `FLEET_KEEPOUT_SLOW_M` (0.50 m) QNX commands SLOW,
+a half-speed limit, and below `FLEET_KEEPOUT_STOP_M` (0.38 m, the planner's own
+clearance) it commands STOP. STOP still takes precedence. The 12 cm band spans
+about three 50 ms steps at full speed, so a robot normally crosses the STOP line
+at half speed. Planned motion never comes closer than 0.42 m, but docking at a
+storage pallet enters the band briefly; the console labels this
+`KEEP-OUT SPEED LIMIT`, separate from stops. SLOW limits speed only: stationary
+package handling continues under SLOW, and only STOP inhibits it. The check is not latched: it follows
+the latest accepted telemetry, so a robot stopped inside the band stays stopped
+until it is moved out. It trusts the positions that robots report, checks only
+the fixed map, and does not see dynamic obstacles such as the scripted pallet;
+those remain host planning. The command carries no reason, so the simulator
+labels a STOP as `KEEP-OUT` by recomputing the same geometry.
+
+```sh
+make live-demo LIVE_ARGS="--scenario keepout --duration 14"
+FLEET_SCENARIO=keepout bash host/qnx_live_demo.sh --fault-robot 4 --fault-time 3
+```
+
+The `keepout` scenario injects a host planner fault: one robot (R05 at 6 s by
+default; `--fault-robot` and `--fault-time` choose another) drives at full speed
+toward its nearest fixed obstacle with the host's own clearance check disabled.
+The log records the clearance at the first applied SLOW, the command applied on
+the step that crossed the STOP line, and the closest clearance.
+A simulated operator repositions it 2 s after the QNX STOP, and QNX then
+releases it. The scenario fails if the robot centre comes within 0.31 m of the
+obstacle, where head-on chassis contact begins.
+
+Measured full-speed faults with seed 17 and varied robots and start times
+([summary and raw logs](evidence/keepout/summary.json)):
+
+| Target | Guest CPU load | Runs | Clear of contact | Crossed STOP line at half speed | Closest clearance |
+| --- | --- | --- | --- | --- | --- |
+| Linux supervisor | two bursty workers on the host | 15 | 15 | 15 | 0.339–0.359 m |
+| QNX 8.0 in QEMU | none | 8 | 8 | 7 | 0.332–0.357 m |
+| QNX 8.0 in QEMU | two bursty workers, as `fleetctl.py --load-workers 2` | 13 | 12 | 11 | 0.296–0.375 m |
+
+One further Linux run was excluded because QNX's robot-separation STOP halted
+the faulted robot before it reached the zone. The loaded QEMU failure is a measured limit: the loaded
+guest repeatedly hit its watchdog and command lease. Between those stops it decided on positions up to
+100 ms old, so R05 travelled about four half-speed steps past the STOP line and
+stopped at 0.296 m, 1.4 cm inside head-on contact. With the earlier 0.41 m SLOW
+threshold, two unloaded QEMU runs both stopped at 0.292 m.
+These are VM observations, not hardware timing.
+
+The wider band costs one delivery per 42 s run in same-seed Linux comparisons
+(normal, obstacle and blocked with two seeds: 18 versus 19, 17 versus 18, and 18 versus 19), and
+every scenario check still passes. Recovery checks treat a fresh `KEEP-OUT SPEED LIMIT` like
+`ALL OK`: both are motion-permitting QNX decisions, so docking at the moment of
+a guard restart no longer reads as a failed recovery. On QNX at 0.50 m, with seed 3092102398, normal, obstacle, blocked
+and the full walkthrough all passed (18, 17, 18 and 18 stored; 10 deliveries after recovery). The QNX wire format already carries
 both coordinates. The target checks planar separation and the other configured
 safety conditions. STOP inhibits translation, rotation, and package handling in
 the simulator. The scripted proximity case uses a simulated operator reposition

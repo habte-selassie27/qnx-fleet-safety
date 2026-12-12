@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../dist";
 
 @theme {
   --color-ink: #e8eef1;

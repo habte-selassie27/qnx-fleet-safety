@@ -22,9 +22,9 @@ build/linux/fleet-agent: $(REPLAY) $(CORE) $(HEADERS)
 	mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(REPLAY) $(CORE) -lm -o $@
 
-build/linux/test-core: tests/test_core.c $(CORE) $(HEADERS)
+build/linux/test-core: tests/test_core.c $(CORE) target/src/core/fleet_map.c $(HEADERS)
 	mkdir -p $(@D)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(CORE) -lm -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(CORE) target/src/core/fleet_map.c -lm -o $@
 
 build/linux/contact-test: tests/test_contact.c target/src/core/contact.c $(HEADERS)
 	mkdir -p $(@D)
@@ -52,7 +52,7 @@ export:
 	@test -n "$(DEST)" || { echo 'Usage: make export DEST=/path/to/new-repo' >&2; exit 2; }
 	$(FLEETCTL) export "$(DEST)"
 
-build/linux/fleet-supervisor: target/src/live/supervisor.c target/src/live/net.c target/src/core/fleet_wire.c $(CORE) host/linux_timer.c $(HEADERS)
+build/linux/fleet-supervisor: target/src/live/supervisor.c target/src/live/net.c target/src/core/fleet_wire.c $(CORE) target/src/core/fleet_map.c host/linux_timer.c $(HEADERS)
 	mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c,$^) -pthread -lm -o $@
 
@@ -83,3 +83,17 @@ build/linux/fleet-guard: target/src/live/guard.c target/src/live/net.c $(HEADERS
 build/linux/test-wire: tests/test_wire.c target/src/core/fleet_wire.c $(CORE) $(HEADERS)
 	mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c,$^) -lm -o $@
+
+# React + Three.js operations console. The dashboard serves host/web/dist when it exists and
+# otherwise falls back to the dependency-free legacy page (also kept at /legacy).
+.PHONY: web web-test
+WEB := host/web
+$(WEB)/node_modules: $(WEB)/package-lock.json
+	cd $(WEB) && npm ci
+	touch $@
+
+web: $(WEB)/node_modules
+	cd $(WEB) && npm run build
+
+web-test: $(WEB)/node_modules
+	cd $(WEB) && npm test && npm run typecheck

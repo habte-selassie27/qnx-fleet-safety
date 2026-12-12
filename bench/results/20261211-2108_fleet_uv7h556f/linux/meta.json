@@ -1,0 +1,11 @@
+{
+  "git_commit": "99c7ba9289a858838695e6128cb574328a4f3028",
+  "working_tree_dirty": true,
+  "host_cpu": "AMD Ryzen 5 5500U with Radeon Graphics",
+  "target": "linux",
+  "qnx_version": null,
+  "fifo_priority": null,
+  "period_ns": 50000000,
+  "cpu_load_workers": 0,
+  "load_settings": "idle; QEMU 6.2 TCG, 2 vCPUs, 2048 MiB, local SSH"
+}

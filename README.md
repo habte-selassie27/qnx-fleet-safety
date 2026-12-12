@@ -26,7 +26,8 @@ independent guard STOP, and respawn.
 
 Tested with QNX SDP 8.0 (QNX 8.0.0) on a QEMU x86_64 guest. Target code is built
 with `qcc -Vgcc_ntox86_64` (and `-Vgcc_ntoaarch64le` with `make target ARCH=all`);
-the console needs Node 22.18+ for `make web`.
+the React console is committed prebuilt in `host/web/dist`, so running it needs
+only Python; Node 22.18+ is needed only to rebuild it with `make web`.
 
 With the local headless QNX VM running, use `make qnx-live-demo` to verify the
 live fault scenario and save the simulator and QNX guard logs.

@@ -25,3 +25,5 @@ jobs:
         with: { node-version: "22.18", cache: npm, cache-dependency-path: host/web/package-lock.json }
       - run: make web-test
       - run: make web
+      - name: Committed console build matches the source
+        run: git diff --exit-code --stat -- host/web/dist && test -z "$(git status --porcelain -- host/web/dist)"

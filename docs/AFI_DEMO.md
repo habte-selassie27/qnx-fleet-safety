@@ -2,14 +2,13 @@
 
 ## Launch
 
-With the local QNX 8.0 VM running, build the console once (Node.js 22.18 or later) and launch the dashboard from the repository root.
+With the local QNX 8.0 VM running, launch the dashboard from the repository root. The console is committed prebuilt in `host/web/dist`; Node.js 22.18 or later is needed only to rebuild it with `make web`.
 
 ```sh
-make web            # npm ci + production build into host/web/dist
 make qnx-gui-demo
 ```
 
-Open [the local dashboard](http://127.0.0.1:8765), choose **Fulfillment and safety walkthrough**, keep **Guided** on, and click **Start**. The camera starts in perspective; Isometric, Overhead, Follow robot, Cinematic, Reset and Fullscreen stay available live and in replay. Without `host/web/dist` the dashboard serves the dependency-free legacy page instead; with it, the legacy page remains at `/legacy`. On a weak GPU, open `/?render=low` to drop shadows, multisampling and the reflection environment.
+Open [the local dashboard](http://127.0.0.1:8765), choose **Fulfillment and safety walkthrough**, keep **Guided** on, and click **Start**. The camera starts in perspective; Isometric, Overhead, Follow robot, Cinematic, Reset and Fullscreen stay available live and in replay. The earlier dependency-free page remains at `/legacy`. On a weak GPU, open `/?render=low` to drop shadows, multisampling and the reflection environment.
 
 ## Capability matrix
 

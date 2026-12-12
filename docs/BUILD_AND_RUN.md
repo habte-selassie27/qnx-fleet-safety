@@ -70,10 +70,11 @@ Run `make qnx-live-demo` for the same fault scenario on the local headless QNX
 VM. The command deploys the x86_64 binaries from `make target`, verifies the
 scenario, and saves logs to a new directory under `build/qemu-live/`.
 
-Run `make web` once (Node.js 22.18 or later; it runs `npm ci` and builds the React
-console into `host/web/dist`), then `make qnx-gui-demo`, and open
-<http://127.0.0.1:8765> in a Linux browser. Without a build the dashboard serves the
-dependency-free legacy page; with one, the legacy page remains at `/legacy`.
+The React console is committed prebuilt in `host/web/dist`, so `make qnx-gui-demo`
+serves it with Python alone; open <http://127.0.0.1:8765> in a Linux browser. The
+legacy page remains at `/legacy`. After changing `host/web/src`, rebuild with
+`make web` (Node.js 22.18 or later; it runs `npm ci` and writes `host/web/dist`) and
+commit the result; CI fails if the committed build differs from the source.
 `make web-test` runs the console's typecheck and its tests against a recorded QNX
 capture. For UI development, run `npm run dev` in `host/web` with the dashboard running;
 Vite proxies `/state` and `/control` to `AFI_BACKEND` (default

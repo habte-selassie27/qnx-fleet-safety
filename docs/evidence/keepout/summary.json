@@ -1,0 +1,371 @@
+{
+  "time_utc": "2026-12-12T13:26:10+00:00",
+  "git_head": "019397aa66e2596d98476339a44a941f6176016f",
+  "note": "Working tree with the keep-out changes; local QNX target binaries from make target ARCH=all.",
+  "target": "QNX 8.0.0 x86_64, QEMU 6.2 TCG, 1 vCPU, 2048 MiB (build/qemu-live). Timings are VM observations.",
+  "thresholds_m": {
+    "FLEET_KEEPOUT_SLOW_M": 0.5,
+    "FLEET_KEEPOUT_STOP_M": 0.38,
+    "head_on_contact": 0.31
+  },
+  "fault": "host planner fault: full speed 0.85 m/s toward the nearest fixed obstacle, host clearance check disabled; seed 17",
+  "runs": [
+    {
+      "run": "run.zjWVH9",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R05",
+      "fault_position": [
+        -3.89,
+        -1.72
+      ],
+      "start_clearance_m": 0.679,
+      "first_applied_slow_m": 0.424,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.296,
+      "closest_m": 0.296,
+      "released": true,
+      "head_on_contact": true,
+      "verdict": "FAIL (contact)"
+    },
+    {
+      "run": "run.NSZAmY",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R03",
+      "fault_position": [
+        -4.15,
+        -3.82
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.335,
+      "closest_m": 0.335,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.0o9Wzn",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R04",
+      "fault_position": [
+        4.15,
+        -3.82
+      ],
+      "start_clearance_m": 0.421,
+      "first_applied_slow_m": 0.421,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.336,
+      "closest_m": 0.336,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.uicsU1",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R03",
+      "fault_position": [
+        -4.15,
+        -3.82
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.377,
+      "closest_m": 0.356,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.OuvAyX",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R04",
+      "fault_position": [
+        2.75,
+        -3.86
+      ],
+      "start_clearance_m": 1.215,
+      "first_applied_slow_m": 0.407,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.343,
+      "closest_m": 0.343,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.Hl6gGB",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R06",
+      "fault_position": [
+        2.75,
+        -1.83
+      ],
+      "start_clearance_m": 1.82,
+      "first_applied_slow_m": null,
+      "command_on_step_crossing_stop_line": "OK full speed",
+      "stopped_at_m": 0.332,
+      "closest_m": 0.332,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.6mSezQ",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R07",
+      "fault_position": [
+        -3.85,
+        1.72
+      ],
+      "start_clearance_m": 0.715,
+      "first_applied_slow_m": null,
+      "command_on_step_crossing_stop_line": "OK full speed",
+      "stopped_at_m": 0.375,
+      "closest_m": 0.375,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.LIgHlj",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R08",
+      "fault_position": [
+        4.15,
+        1.72
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.335,
+      "closest_m": 0.335,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.vsi1EA",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R09",
+      "fault_position": [
+        -4.15,
+        3.82
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.356,
+      "closest_m": 0.335,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.vwUKwW",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R10",
+      "fault_position": [
+        3.13,
+        3.82
+      ],
+      "start_clearance_m": 1.23,
+      "first_applied_slow_m": 0.422,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.359,
+      "closest_m": 0.359,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.NnhsTZ",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R04",
+      "fault_position": [
+        2.8,
+        -3.82
+      ],
+      "start_clearance_m": 1.25,
+      "first_applied_slow_m": 0.4,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.336,
+      "closest_m": 0.336,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.Rq7CfC",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R06",
+      "fault_position": [
+        3.22,
+        -1.72
+      ],
+      "start_clearance_m": 1.347,
+      "first_applied_slow_m": 0.454,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.327,
+      "closest_m": 0.327,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.arcUhS",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "fault_robot": "R01",
+      "fault_position": [
+        -1.1,
+        -1.15
+      ],
+      "start_clearance_m": 2.765,
+      "first_applied_slow_m": 0.385,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.321,
+      "closest_m": 0.321,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.hK3f8J",
+      "guest_cpu_load": "none",
+      "fault_robot": "R05",
+      "fault_position": [
+        -4.15,
+        -1.72
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.356,
+      "closest_m": 0.356,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.5pqvKj",
+      "guest_cpu_load": "none",
+      "fault_robot": "R05",
+      "fault_position": [
+        -4.15,
+        -1.72
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.356,
+      "closest_m": 0.356,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.cUWODR",
+      "guest_cpu_load": "none",
+      "fault_robot": "R03",
+      "fault_position": [
+        -4.15,
+        -3.82
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.356,
+      "closest_m": 0.356,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.Z6goy9",
+      "guest_cpu_load": "none",
+      "fault_robot": "R04",
+      "fault_position": [
+        3.26,
+        -3.82
+      ],
+      "start_clearance_m": 1.25,
+      "first_applied_slow_m": 0.442,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.357,
+      "closest_m": 0.357,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.F0fG58",
+      "guest_cpu_load": "none",
+      "fault_robot": "R06",
+      "fault_position": [
+        3.22,
+        -1.72
+      ],
+      "start_clearance_m": 1.353,
+      "first_applied_slow_m": 0.375,
+      "command_on_step_crossing_stop_line": "OK full speed",
+      "stopped_at_m": 0.332,
+      "closest_m": 0.332,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.663h9n",
+      "guest_cpu_load": "none",
+      "fault_robot": "R07",
+      "fault_position": [
+        -4.15,
+        1.72
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.356,
+      "closest_m": 0.356,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.gzCEDq",
+      "guest_cpu_load": "none",
+      "fault_robot": "R10",
+      "fault_position": [
+        4.04,
+        3.82
+      ],
+      "start_clearance_m": 0.53,
+      "first_applied_slow_m": 0.445,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.339,
+      "closest_m": 0.339,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.c8mzTR",
+      "guest_cpu_load": "none",
+      "fault_robot": "R01",
+      "fault_position": [
+        -0.08,
+        -1.15
+      ],
+      "start_clearance_m": 2.868,
+      "first_applied_slow_m": 0.445,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.339,
+      "closest_m": 0.339,
+      "released": true,
+      "head_on_contact": false,
+      "verdict": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "time_utc": "2026-12-12T11:05:36.581Z",
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (AMD, RENOIR (renoir LLVM 15.0.7), OpenGL 4.6)",
+  "method": "300 consecutive requestAnimationFrame intervals during replay playback of a QNX capture, headed Chrome, GPU enabled",
+  "results": [
+    {
+      "viewport": "1920x1080",
+      "camera": "perspective",
+      "samples": 300,
+      "meanFps": 54.2,
+      "p95IntervalMs": 33.3
+    },
+    {
+      "viewport": "1920x1080",
+      "camera": "overhead",
+      "samples": 300,
+      "meanFps": 59,
+      "p95IntervalMs": 16.8
+    },
+    {
+      "viewport": "1920x1080",
+      "camera": "follow",
+      "samples": 300,
+      "meanFps": 60,
+      "p95IntervalMs": 16.7
+    },
+    {
+      "viewport": "1440x900",
+      "camera": "perspective",
+      "samples": 300,
+      "meanFps": 60,
+      "p95IntervalMs": 16.7
+    },
+    {
+      "viewport": "1440x900",
+      "camera": "overhead",
+      "samples": 300,
+      "meanFps": 60,
+      "p95IntervalMs": 16.7
+    },
+    {
+      "viewport": "1440x900",
+      "camera": "follow",
+      "samples": 300,
+      "meanFps": 60,
+      "p95IntervalMs": 16.7
+    },
+    {
+      "viewport": "1366x768",
+      "camera": "perspective",
+      "samples": 300,
+      "meanFps": 60,
+      "p95IntervalMs": 16.8
+    },
+    {
+      "viewport": "1366x768",
+      "camera": "overhead",
+      "samples": 300,
+      "meanFps": 60,
+      "p95IntervalMs": 16.7
+    },
+    {
+      "viewport": "1366x768",
+      "camera": "follow",
+      "samples": 300,
+      "meanFps": 60,
+      "p95IntervalMs": 16.7
+    }
+  ],
+  "host_load_average": {
+    "before": [
+      9.18,
+      13.38,
+      10.31
+    ],
+    "after": [
+      30.18,
+      23.83,
+      14.74
+    ]
+  },
+  "note": "Shared desktop with other workloads. Earlier passes under load averages of 15-17 measured 5-60 FPS; this pass ran after a warm-up visit at 1366x768."
+}

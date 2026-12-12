@@ -1,0 +1,8 @@
+{
+  "name": "fleet-state",
+  "arch": "x86_64",
+  "build": "c",
+  "source": "fleet_state.c",
+  "runtime": [],
+  "args": []
+}

@@ -16,3 +16,12 @@ jobs:
       - run: make test
       - run: make live-demo LIVE_ARGS=--verify
       - run: make -C port test
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.18", cache: npm, cache-dependency-path: host/web/package-lock.json }
+      - run: make web-test
+      - run: make web

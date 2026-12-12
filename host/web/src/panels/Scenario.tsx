@@ -93,9 +93,9 @@ export function GuideCard() {
           ))}
         </ol>
       )}
-      <strong className="block text-sm text-ink">{guide?.title ?? 'Guided presentation'}</strong>
+      <strong className="block text-sm text-ink">{guide?.title ?? (STATIC_REPLAY ? 'Loading recorded QNX run' : 'Guided presentation')}</strong>
       <p className="mt-0.5 text-xs leading-relaxed text-[#b9c7cc]">
-        {guide?.copy ?? 'Choose a scenario and press Start. The guide explains mission events, obstacle responses and QNX safety decisions as the simulator records them.'}
+        {guide?.copy ?? (STATIC_REPLAY ? 'Downloading the recorded frames. Playback starts on its own; use the menu below to pick another recorded run.' : undefined) ?? 'Choose a scenario and press Start. The guide explains mission events, obstacle responses and QNX safety decisions as the simulator records them.'}
       </p>
     </div>
   );

@@ -33,7 +33,8 @@ function RunStatus() {
   const lastFrameAt = useStore(state => state.lastFrameAt);
   const now = useNow(500);
   const stale = run.phase === 'live' && !run.paused && now - lastFrameAt > 1800;
-  const text = failures ? 'Disconnected' : stale ? 'Feed stale' : {
+  const loading = useStore(state => STATIC_REPLAY && state.pending);
+  const text = failures ? (STATIC_REPLAY ? 'Recording unavailable' : 'Disconnected') : loading ? 'Loading recording' : stale ? 'Feed stale' : {
     ready: run.lastOutcome ?? 'Ready', starting: 'Starting QNX', live: run.paused ? 'Motion paused' : 'QNX live',
     complete: run.nextRunSeconds == null ? runOutcome(frames, run.frameCount) : 'Repeats in ' + run.nextRunSeconds + ' s',
     failed: 'Run failed', resetting: 'Resetting',
@@ -80,14 +81,19 @@ const REPOSITORY = 'https://github.com/habte-selassie27/qnx-fleet-safety';
 function RecordingBanner() {
   const recording = useStore(state => state.recording);
   if (!STATIC_REPLAY) return null;
-  const captured = recording ? new Date(recording.capturedUtc).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '…';
+  if (!recording) return (
+    <p className="rounded-md border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-[12px] text-sky-100">
+      Loading a run recorded from the QNX 8.0 supervisor. This page replays recordings; it is not a live connection.
+    </p>
+  );
+  const captured = new Date(recording.capturedUtc).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   return (
     <p className="rounded-md border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-[12px] text-sky-100">
-      Replay of a recorded run, not a live connection. The {recording?.guest ?? 'QNX 8.0'} supervisor ran in a QEMU guest
+      Replay of a recorded run, not a live connection. The {recording.guest ?? 'QNX 8.0'} supervisor ran in a QEMU guest
       ({captured}, commit{' '}
-      {recording?.gitHead ? <a className="underline" href={REPOSITORY + '/tree/' + recording.gitHead}>{recording.gitHead.slice(0, 7)}</a> : '—'}
-      ; scenario checks {recording?.checksPassed ? 'passed' : 'not passed'}). Raw capture:{' '}
-      {recording ? <a className="underline" href={REPOSITORY + '/tree/main/' + recording.source}>{recording.source}</a> : '—'}.
+      {recording.gitHead ? <a className="underline" href={REPOSITORY + '/tree/' + recording.gitHead}>{recording.gitHead.slice(0, 7)}</a> : '—'}
+      ; scenario checks {recording.checksPassed ? 'passed' : 'not passed'}). Raw capture:{' '}
+      <a className="underline" href={REPOSITORY + '/tree/main/' + recording.source}>{recording.source}</a>.
       To run it live, see the <a className="underline" href={REPOSITORY + '#readme'}>build instructions</a>.
     </p>
   );

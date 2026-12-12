@@ -97,3 +97,12 @@ web: $(WEB)/node_modules
 
 web-test: $(WEB)/node_modules
 	cd $(WEB) && npm test && npm run typecheck
+
+# Browser-only replay console for GitHub Pages: recorded QNX runs, no dashboard or QNX target needed.
+.PHONY: pages
+PAGES := build/pages
+pages: $(WEB)/node_modules
+	rm -rf $(PAGES)
+	cd $(WEB) && VITE_STATIC_REPLAY=1 npx vite build --base ./ --outDir ../../$(PAGES) --emptyOutDir
+	$(PYTHON) host/export_replays.py $(PAGES)/replays
+	touch $(PAGES)/.nojekyll

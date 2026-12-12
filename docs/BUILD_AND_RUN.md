@@ -75,6 +75,13 @@ serves it with Python alone; open <http://127.0.0.1:8765> in a Linux browser. Th
 legacy page remains at `/legacy`. After changing `host/web/src`, rebuild with
 `make web` (Node.js 22.18 or later; it runs `npm ci` and writes `host/web/dist`) and
 commit the result; CI fails if the committed build differs from the source.
+`make pages` builds the browser-only replay console into `build/pages`: the same
+console with `VITE_STATIC_REPLAY=1`, plus the recorded QNX runs in
+`docs/evidence/replay/<scenario>/` repackaged by `host/export_replays.py` without
+changing any frame. The **Pages** workflow publishes it to GitHub Pages on each
+push to `main`. To add a run, copy a dashboard capture directory from
+`build/qemu-live/gui.*` (`meta.json`, `run.log`, `summary.json`, and
+`telemetry.jsonl` compressed to `telemetry.jsonl.gz`).
 `make web-test` runs the console's typecheck and its tests against a recorded QNX
 capture. For UI development, run `npm run dev` in `host/web` with the dashboard running;
 Vite proxies `/state` and `/control` to `AFI_BACKEND` (default

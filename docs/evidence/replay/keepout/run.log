@@ -1,0 +1,29 @@
+QEMU guest: QNX 8.0.0 x86_64
+Simulation started
+Floor package seed: 1325915091
+0.00s  COMMAND LEASE EXPIRED   separation=2.100 m
+0.15s  ALL OK                  separation=2.100 m
+4.05s  KEEP-OUT SPEED LIMIT    separation=1.138 m
+Injected host planner fault: R05 at (-4.15, -1.72) drives at the obstacle 0.420 m away, host clearance disabled
+8.80s  KEEP-OUT STOP           separation=2.100 m
+operator repositioned R05 outside the keep-out zone
+R05 released by QNX after the reposition (SLOW)
+22.80s  KEEP-OUT SPEED LIMIT    separation=1.904 m
+Keep-out measurement: robot=R05 start=0.420 m first_slow=0.420 m stop_line_crossed_under=SLOW half speed stopped_at=0.356 m closest=0.356 m released=True
+Keep-out stop verified: R05 stopped 0.356 m from the obstacle (closest 0.356 m) and resumed
+Warehouse outcome directions=4 delivered=18 robots_delivered=10
+supervisor pid=105148437
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo.Wsx3MJ/estop keep-out-zones=26
+telemetry invalid=0 rejected=1
+fleet keep-out mask=0x03fc
+fleet keep-out mask=0x037c
+fleet keep-out mask=0x0010
+fleet keep-out mask=0x0011
+fleet keep-out mask=0x0001
+fleet keep-out mask=0x0003
+fleet keep-out mask=0x0083
+fleet keep-out mask=0x03ef
+fleet keep-out mask=0x038f
+fleet keep-out mask=0x031f
+fleet keep-out mask=0x0013
+QNX live scenario checks passed. Logs are in build/qemu-live/run.2EYwua

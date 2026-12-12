@@ -8,6 +8,15 @@ Warehouse fleet planners assign tasks. A separate periodic supervisor evaluates 
 | Host developer tooling | Cross-build with `qcc`, boot QEMU with `mkqnximage`, deploy nodes over SSH, and collect comparable raw CSV and summary JSON. |
 | Collision monitor port | Build the Konnex collision-event monitor as a C11 static library and run the standalone original-behavior tests. |
 
+## Try it in a browser
+
+**[Open the replay console](https://habte-selassie27.github.io/qnx-fleet-safety/)** (no install).
+It replays three runs recorded from the QNX 8.0 supervisor in a QEMU guest: the
+fulfillment and safety walkthrough, the keep-out planner fault, and the blocked
+aisle. It is a recording, not a live QNX connection; the raw captures are in
+[`docs/evidence/replay`](docs/evidence/replay). Demo video:
+<https://youtu.be/Pyp77mDCrlQ>.
+
 ## Run on Linux
 
 ```sh

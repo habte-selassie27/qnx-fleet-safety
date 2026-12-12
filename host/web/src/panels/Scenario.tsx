@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RefreshCw, Repeat, RotateCcw, SkipBack } from 'lucide-react';
 import { descriptions, formatTime, guidedTitles, obstacleSummary, runOutcome, SCENARIOS, severityOf, sum, tag, velocityText } from '../derive.ts';
-import { control, seek, selectRobot, setCamera, startReplay, togglePlayback, useStore } from '../store.ts';
+import { control, seek, selectRobot, setCamera, startReplay, STATIC_REPLAY, togglePlayback, useStore } from '../store.ts';
 import { isFrame, type Frame } from '../types.ts';
 
 export function ScenarioBar() {
@@ -15,34 +15,39 @@ export function ScenarioBar() {
   const failures = useStore(state => state.failures);
   const guided = useStore(state => state.guided);
   const view = useStore(state => state.view);
+  const recordings = useStore(state => state.recordings);
   const [scenario, setScenario] = useState('full');
   const busy = ['starting', 'live', 'resetting'].includes(run.phase);
   useEffect(() => { if (run.scenario) setScenario(run.scenario); }, [run.scenario]);
   const time = isFrame(view) ? view.time : 0;
+  // On GitHub Pages the choices are the recorded QNX runs, not scenarios to launch.
+  const options = STATIC_REPLAY
+    ? recordings.map(({ id, scenario: key }): [string, string] => [id, 'Recorded · ' + (SCENARIOS.find(([k]) => k === key)?.[1] ?? key)])
+    : SCENARIOS;
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2">
-      <select aria-label="Scenario" className="field min-w-56" value={scenario} disabled={busy || pending}
-              onChange={event => setScenario(event.target.value)}>
-        {SCENARIOS.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+      <select aria-label={STATIC_REPLAY ? 'Recorded run' : 'Scenario'} className="field min-w-56" value={scenario} disabled={busy || pending}
+              onChange={event => { setScenario(event.target.value); if (STATIC_REPLAY) control(event.target.value); }}>
+        {options.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
       </select>
-      <button type="button" className="button primary" disabled={busy || pending || failures > 0} onClick={() => control(scenario)}>
+      {!STATIC_REPLAY && <button type="button" className="button primary" disabled={busy || pending || failures > 0} onClick={() => control(scenario)}>
         <Play size={14} /> Start
-      </button>
+      </button>}
       <label className="flex items-center gap-1.5 text-xs text-muted">
         <input type="checkbox" checked={guided} onChange={event => useStore.getState().set({ guided: event.target.checked })} /> Guided
       </label>
-      <label className="flex items-center gap-1.5 text-xs text-muted">
+      {!STATIC_REPLAY && <label className="flex items-center gap-1.5 text-xs text-muted">
         <input type="checkbox" checked={run.repeat} disabled={pending || failures > 0}
                onChange={event => control(event.target.checked ? 'repeat-on' : 'repeat-off')} /> <Repeat size={12} /> Repeat
-      </label>
+      </label>}
       <button type="button" className="button" disabled={(!replay && run.phase !== 'live') || pending} onClick={togglePlayback}>
         {(replay ? !playback : run.paused) ? <><Play size={14} /> Resume</> : <><Pause size={14} /> Pause</>}
       </button>
-      <button type="button" className="button" disabled={run.phase === 'ready' || run.phase === 'resetting' || pending} onClick={() => control('reset')}>
+      {!STATIC_REPLAY && <button type="button" className="button" disabled={run.phase === 'ready' || run.phase === 'resetting' || pending} onClick={() => control('reset')}>
         <RotateCcw size={14} /> Reset
-      </button>
+      </button>}
       <button type="button" className="button" disabled={busy || !frames.length} onClick={startReplay}>
-        <SkipBack size={14} /> Replay
+        <SkipBack size={14} /> {STATIC_REPLAY ? 'Restart' : 'Replay'}
       </button>
       <input type="range" aria-label="Recording timeline" className="min-w-40 flex-1 accent-teal-400" min={0}
              max={Math.max(0, frames.length - 1)} value={Math.max(0, cursor)} disabled={busy || !frames.length}
@@ -64,12 +69,14 @@ export function GuideCard() {
   const run = useStore(state => state.run);
   const replay = useStore(state => state.replay);
   const selected = useStore(state => state.selected);
+  const playback = useStore(state => state.playback);
   const frame = isFrame(view) ? view : null;
   const guide = useMemo(() => (frame ? describe(frame, frames, cursor, run.phase, run.frameCount, replay, selected) : null),
     [frame, frames, cursor, run.phase, run.frameCount, replay, selected]);
   const key = guide ? run.generation + ':' + guide.key : '';
   useEffect(() => {
-    if (!guided || !guide || replay) return;
+    // A replay never moves the camera, except on GitHub Pages while the recording plays on its own.
+    if (!guided || !guide || (replay && !(STATIC_REPLAY && playback))) return;
     if (guide.robot !== undefined) selectRobot(guide.robot);
     if (guide.camera) setCamera(guide.camera);
     // Re-run only when the observed event changes.

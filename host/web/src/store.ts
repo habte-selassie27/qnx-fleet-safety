@@ -13,6 +13,19 @@ export const LAYERS = {
 } as const;
 export type Layer = keyof typeof LAYERS;
 
+/** Built for GitHub Pages: no dashboard, only recorded QNX runs exported by host/export_replays.py. */
+export const STATIC_REPLAY = import.meta.env.VITE_STATIC_REPLAY === '1';
+
+export interface Recording {
+  capturedUtc: string;
+  target: string;
+  guest: string | null;
+  gitHead: string | null;
+  checksPassed: boolean;
+  source: string;
+}
+export interface RecordingEntry { id: string; scenario: string; frames: number; capturedUtc: string; checksPassed: boolean }
+
 interface Comparison { scenario: string | null; outcome: string; deliveries: number; contacts: number; transitions: number }
 
 interface Store {
@@ -40,6 +53,8 @@ interface Store {
   guided: boolean;
   fps: number | null;
   comparisons: Comparison[];
+  recordings: RecordingEntry[];
+  recording: Recording | null;
   set: (partial: Partial<Store>) => void;
 }
 
@@ -71,6 +86,8 @@ export const useStore = create<Store>(set => ({
   guided: true,
   fps: null,
   comparisons: [],
+  recordings: [],
+  recording: null,
   set: partial => set(partial),
 }));
 
@@ -128,6 +145,7 @@ export function togglePlayback() {
 }
 
 export async function control(action: string) {
+  if (STATIC_REPLAY) return staticControl(action);
   get().set({ pending: true });
   try {
     const response = await fetch('/control/' + action, {
@@ -203,8 +221,54 @@ function recordComparison() {
     contacts: last.contacts, transitions }, ...comparisons].slice(0, 8) });
 }
 
+// Static replay: the same frames the dashboard served, loaded from files instead of /state.
+let loadedGeneration = 0;
+async function loadRecording(id: string) {
+  get().set({ pending: true, playback: false });
+  try {
+    const response = await fetch('replays/' + id + '.json', { cache: 'force-cache' });
+    if (!response.ok) throw new Error('Recording unavailable');
+    const state = (await response.json()) as RunState & { recording: Recording };
+    const { frames, layout, timing, safety, recording, ...rest } = state;
+    loadedGeneration += 1;
+    get().set({
+      run: { ...initialRun, ...rest, phase: 'complete', generation: loadedGeneration, frameCount: frames.length,
+             inventoryPreview: [], packagesPreview: [] },
+      frames, layout, timing, safety, recording, failures: 0, focusedPackage: null, selected: 0,
+    });
+    startReplay();
+  } catch (error) {
+    get().set({ failures: get().failures + 1, run: { ...get().run, message: (error as Error).message } });
+  } finally {
+    get().set({ pending: false });
+  }
+}
+
+function staticControl(action: string) {
+  if (get().recordings.some(({ id }) => id === action)) return loadRecording(action);
+  if (action === 'reset') {
+    get().set({ playback: false });
+    return seek(0);
+  }
+}
+
+async function connectStatic() {
+  try {
+    const response = await fetch('replays/index.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Recording index unavailable');
+    const recordings = (await response.json()) as RecordingEntry[];
+    get().set({ recordings });
+    const requested = new URLSearchParams(location.search).get('run');
+    const first = recordings.find(({ id }) => id === requested) ?? recordings[0];
+    if (first) await loadRecording(first.id);
+  } catch (error) {
+    get().set({ failures: 1, run: { ...get().run, message: (error as Error).message } });
+  }
+}
+
 export function connect() {
   if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { afiStore: useStore, afiShow: showCursor });
-  refresh();
+  if (STATIC_REPLAY) connectStatic();
+  else refresh();
   requestAnimationFrame(advanceReplay);
 }

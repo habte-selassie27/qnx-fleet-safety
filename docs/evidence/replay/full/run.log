@@ -1,0 +1,68 @@
+QEMU guest: QNX 8.0.0 x86_64
+Simulation started
+Floor package seed: 3111081649
+Walkthrough stage 1
+0.00s  COMMAND LEASE EXPIRED   separation=2.100 m
+0.15s  WATCHDOG                separation=2.100 m
+0.25s  ALL OK                  separation=2.100 m
+4.10s  KEEP-OUT SPEED LIMIT    separation=2.100 m
+Walkthrough stage 2
+Walkthrough stage 3
+11.20s  COLLISION SLOW          separation=0.910 m
+19.35s  COLLISION STOP          separation=0.640 m
+operator reset the simulated positions for the recovery scenario
+Walkthrough stage 4
+telemetry paused
+32.60s  COMMAND LEASE EXPIRED   separation=2.100 m
+32.65s  WATCHDOG                separation=2.100 m
+telemetry resumed
+33.15s  ALL OK                  separation=2.100 m
+External fault requested
+33.60s  COMMAND LEASE EXPIRED   separation=2.100 m
+33.65s  ALL OK                  separation=2.100 m
+34.65s  COMMAND LEASE EXPIRED   separation=2.060 m
+34.75s  ALL OK                  separation=2.060 m
+35.20s  COMMAND LEASE EXPIRED   separation=2.055 m
+35.25s  WATCHDOG                separation=2.055 m
+35.35s  ALL OK                  separation=2.055 m
+35.70s  MANUAL E-STOP           separation=2.100 m
+guard sent independent STOP; negotiating a fresh session
+37.85s  COMMAND LEASE EXPIRED   separation=2.100 m
+38.35s  MANUAL E-STOP           separation=2.100 m
+Walkthrough stage 5
+41.15s  ALL OK                  separation=2.100 m
+50.50s  KEEP-OUT SPEED LIMIT    separation=2.100 m
+75.60s  ALL OK                  separation=1.807 m
+Walkthrough verified: 10 deliveries after recovery
+Warehouse outcome directions=4 delivered=18 robots_delivered=10
+supervisor pid=103940117
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo.rGP93b/estop keep-out-zones=26
+telemetry invalid=0 rejected=1
+telemetry invalid=0 rejected=3
+fleet keep-out mask=0x0034
+fleet keep-out mask=0x03fc
+fleet keep-out mask=0x03f4
+fleet keep-out mask=0x0034
+fleet keep-out mask=0x0024
+fleet keep-out mask=0x0004
+fleet keep-out mask=0x0000
+supervisor exited; guard requested fallback STOP and is restarting
+supervisor pid=103981077
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo.rGP93b/estop keep-out-zones=26
+telemetry invalid=0 rejected=1
+telemetry invalid=0 rejected=4
+fleet keep-out mask=0x0008
+fleet keep-out mask=0x03c8
+fleet keep-out mask=0x03d8
+fleet keep-out mask=0x03f8
+fleet keep-out mask=0x03fc
+fleet keep-out mask=0x03fd
+fleet keep-out mask=0x03f5
+fleet keep-out mask=0x0035
+fleet keep-out mask=0x0025
+fleet keep-out mask=0x0005
+fleet keep-out mask=0x0001
+fleet keep-out mask=0x0003
+fleet keep-out mask=0x0002
+fleet keep-out mask=0x0000
+QNX live scenario checks passed. Logs are in build/qemu-live/run.lKFIHq

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, Boxes, Gauge, LayoutDashboard, ListChecks, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { formatTime, runOutcome, scenarioTitle, sum } from './derive.ts';
-import { useStore, type Tab } from './store.ts';
+import { STATIC_REPLAY, useStore, type Tab } from './store.ts';
 import { isFrame } from './types.ts';
 import { FactoryScene } from './scene/FactoryScene.tsx';
 import { GuideCard, ScenarioBar } from './panels/Scenario.tsx';
@@ -42,7 +42,7 @@ function RunStatus() {
     : run.phase === 'complete' && text === 'Time limit reached' ? 'slow' : 'ok';
   return (
     <div className="flex items-center gap-1.5">
-      <Pill tone="info">{replay ? 'REPLAY · QNX CAPTURE' : 'SIMULATION'}</Pill>
+      <Pill tone="info">{STATIC_REPLAY ? 'RECORDED QNX RUN' : replay ? 'REPLAY · QNX CAPTURE' : 'SIMULATION'}</Pill>
       {run.scenario && <Pill>{scenarioTitle(run.scenario)}</Pill>}
       <Pill tone={tone}>{text}</Pill>
     </div>
@@ -71,6 +71,25 @@ function Kpis() {
               : run.phase === 'live' ? 'Live simulator feed' : run.phase === 'complete' ? runOutcome(frames, run.frameCount)
               : run.phase === 'failed' ? 'Run failed' : run.lastOutcome ?? 'Awaiting scenario'} />
     </section>
+  );
+}
+
+const REPOSITORY = 'https://github.com/habte-selassie27/qnx-fleet-safety';
+
+/** GitHub Pages only: states plainly that this is a recording, and where it came from. */
+function RecordingBanner() {
+  const recording = useStore(state => state.recording);
+  if (!STATIC_REPLAY) return null;
+  const captured = recording ? new Date(recording.capturedUtc).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '…';
+  return (
+    <p className="rounded-md border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-[12px] text-sky-100">
+      Replay of a recorded run, not a live connection. The {recording?.guest ?? 'QNX 8.0'} supervisor ran in a QEMU guest
+      ({captured}, commit{' '}
+      {recording?.gitHead ? <a className="underline" href={REPOSITORY + '/tree/' + recording.gitHead}>{recording.gitHead.slice(0, 7)}</a> : '—'}
+      ; scenario checks {recording?.checksPassed ? 'passed' : 'not passed'}). Raw capture:{' '}
+      {recording ? <a className="underline" href={REPOSITORY + '/tree/main/' + recording.source}>{recording.source}</a> : '—'}.
+      To run it live, see the <a className="underline" href={REPOSITORY + '#readme'}>build instructions</a>.
+    </p>
   );
 }
 
@@ -108,6 +127,7 @@ export function App() {
         <RunStatus />
       </header>
       {message && <p role="alert" className="flex items-center gap-2 rounded-md border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200"><TriangleAlert size={15} /> {message}</p>}
+      <RecordingBanner />
       <Kpis />
       <div className={'grid min-h-0 flex-1 gap-2.5 ' + (wide ? 'grid-cols-[minmax(0,1fr)_minmax(34rem,44%)]' : 'grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]')}>
         <section className="panel flex min-h-0 flex-col" aria-label="Factory digital twin">

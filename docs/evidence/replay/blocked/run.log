@@ -1,0 +1,34 @@
+QEMU guest: QNX 8.0.0 x86_64
+Simulation started
+Floor package seed: 1278009650
+0.00s  COMMAND LEASE EXPIRED   separation=2.100 m
+0.20s  ALL OK                  separation=2.100 m
+Obstacle blocks robot=3 with M03 on board: no alternative route, waiting
+4.15s  KEEP-OUT SPEED LIMIT    separation=1.100 m
+7.40s  ALL OK                  separation=2.100 m
+operator cleared the blocking pallet after 6.0 s of waiting
+Blocked robot=3 replanned waypoints=1
+8.70s  KEEP-OUT SPEED LIMIT    separation=1.962 m
+12.20s  COMMAND LEASE EXPIRED   separation=2.076 m
+12.25s  KEEP-OUT SPEED LIMIT    separation=2.076 m
+31.90s  ALL OK                  separation=1.807 m
+Blocked-route delivery verified: M03 waited 6.0 s and was stored after the clear
+Warehouse outcome directions=4 delivered=18 robots_delivered=10
+supervisor pid=105500693
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo.yHIHS2/estop keep-out-zones=26
+telemetry invalid=0 rejected=1
+telemetry invalid=0 rejected=2
+fleet keep-out mask=0x03f8
+fleet keep-out mask=0x0000
+fleet keep-out mask=0x0001
+fleet keep-out mask=0x0005
+fleet keep-out mask=0x0001
+fleet keep-out mask=0x03f9
+fleet keep-out mask=0x03fb
+fleet keep-out mask=0x0163
+fleet keep-out mask=0x0003
+fleet keep-out mask=0x0007
+fleet keep-out mask=0x0006
+fleet keep-out mask=0x0002
+fleet keep-out mask=0x0000
+QNX live scenario checks passed. Logs are in build/qemu-live/run.btYgxw

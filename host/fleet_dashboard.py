@@ -19,12 +19,27 @@ import time
 from urllib.parse import parse_qs, urlsplit
 
 from fleet_sim import SAFETY, SCENARIOS, WAREHOUSE_POSITIONS
-from warehouse import AISLES, BOUNDS, RACKS, RACK_SIZE, FACTORY_MACHINES, STORAGE_BAYS, STORAGE_SLOTS, Warehouse
+from warehouse import (
+    AISLES, BOUNDS, CLEARANCE, CORRIDOR_HALF_WIDTH, FACTORY_MACHINES, PHYSICAL_OBSTACLES, RACKS, RACK_SIZE,
+    STAGING, STORAGE_BAYS, STORAGE_SLOTS, Warehouse,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "build/qemu-live"
 PID_FILE = OUTPUT / "dashboard.pid"
 DASHBOARD_LOG = OUTPUT / "dashboard.log"
+WEB_DIST = Path(__file__).with_name("web") / "dist"
+# One authoritative geometry payload: the renderer draws physical obstacles only from the simulator's list.
+LAYOUT = {
+    "machines": FACTORY_MACHINES, "slots": STORAGE_SLOTS, "aisles": AISLES, "racks": RACKS,
+    "rackSize": RACK_SIZE, "storage": STORAGE_BAYS, "bounds": BOUNDS, "obstacles": PHYSICAL_OBSTACLES,
+    "clearance": CLEARANCE, "staging": STAGING,
+    "corridor": (-CORRIDOR_HALF_WIDTH, min(y for route in AISLES[:2] for _, y in route),
+                 2 * CORRIDOR_HALF_WIDTH, max(y for route in AISLES[:2] for _, y in route)
+                 - min(y for route in AISLES[:2] for _, y in route)),
+}
+MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2"}
 REPEAT_DELAY = 5
 
 
@@ -61,7 +76,7 @@ class Runs:
         self.reset()
 
     def reset(self, seed=None, scenario=None):
-        warehouse = Warehouse(seed, obstacle_demo=scenario == "obstacle")
+        warehouse = Warehouse(seed, obstacle_demo=scenario == "obstacle", blocked_demo=scenario == "blocked")
         self.seed = warehouse.seed
         self.inventory_preview = [asdict(mission) for mission in warehouse.missions]
         self.packages_preview = warehouse.inventory()
@@ -232,8 +247,7 @@ class Runs:
             "positions": WAREHOUSE_POSITIONS, "safety": SAFETY,
             "seed": self.seed, "inventoryPreview": self.inventory_preview if not self.frames else [],
             "packagesPreview": self.packages_preview if not self.frames else [],
-            "layout": {"machines": FACTORY_MACHINES, "slots": STORAGE_SLOTS, "aisles": AISLES, "racks": RACKS, "rackSize": RACK_SIZE,
-                       "storage": STORAGE_BAYS, "bounds": BOUNDS},
+            "layout": LAYOUT,
             "timing": self.timing,
         }
 
@@ -305,8 +319,9 @@ def main():
         return stop_background()
 
     runs = Runs()
+    legacy_root = "/legacy" if (WEB_DIST / "index.html").exists() else "/"
     assets = {
-        "/": ("fleet_dashboard.html", "text/html; charset=utf-8"),
+        legacy_root: ("fleet_dashboard.html", "text/html; charset=utf-8"),
         "/fleet_dashboard.css": ("fleet_dashboard.css", "text/css; charset=utf-8"),
         "/fleet_dashboard.mjs": ("fleet_dashboard.mjs", "text/javascript; charset=utf-8"),
         "/fleet_inventory.mjs": ("fleet_inventory.mjs", "text/javascript; charset=utf-8"),
@@ -318,6 +333,13 @@ def main():
             if route.path in assets:
                 name, mime = assets[route.path]
                 self.respond(Path(__file__).with_name(name).read_bytes(), mime)
+            elif legacy_root != "/" and (route.path == "/" or route.path.startswith("/assets/")):
+                # The built React console; resolve() keeps requests inside the dist folder.
+                target = (WEB_DIST / (route.path.lstrip("/") or "index.html")).resolve()
+                if WEB_DIST.resolve() not in target.parents or not target.is_file():
+                    self.send_error(404)
+                    return
+                self.respond(target.read_bytes(), MIME.get(target.suffix, "application/octet-stream"))
             elif route.path == "/state":
                 query = parse_qs(route.query)
                 try:

@@ -10,6 +10,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "fleet_map.h"
 #include "fleet_wire.h"
 #include "live_net.h"
 #include "timing.h"
@@ -77,7 +78,7 @@ static void *network_worker(void *arg)
     struct fleet_receiver receiver = {0};
     struct pollfd event = {.fd = link->fd, .events = POLLIN};
     uint64_t published_ns = 0, report_ns = 0;
-    uint16_t last_low_battery = 0, last_stuck = 0;
+    uint16_t last_low_battery = 0, last_stuck = 0, last_keepout = 0;
     unsigned invalid = 0, rejected = 0, reported = 0;
     while (!atomic_load(&link->stopped)) {
         int ready = poll(&event, 1, 10);
@@ -136,6 +137,10 @@ static void *network_worker(void *arg)
                 fprintf(stderr, "fleet health low_battery_mask=0x%04x stuck_mask=0x%04x\n",
                         (unsigned)last_low_battery, (unsigned)last_stuck);
             }
+            if (output.decision.keepout != last_keepout) {
+                last_keepout = output.decision.keepout;
+                fprintf(stderr, "fleet keep-out mask=0x%04x\n", (unsigned)last_keepout);
+            }
         } else if (sent >= 0 || !retry_socket(errno)) {
             if (sent >= 0)
                 errno = EIO;
@@ -188,6 +193,7 @@ static int control_loop(struct live_link *link, int priority)
             .timestamp_ns = now,
             .estop = estop,
         };
+        fleet_keepout(&current.core, fleet_map_zones, fleet_map_count, &output.decision);
         if (lock_link(link, false)) {
             link->output = output;
             unlock_link(link);
@@ -224,8 +230,8 @@ int main(int argc, char *argv[])
     pthread_t worker;
     int rc = pthread_create(&worker, NULL, network_worker, &link);
     if (rc == 0) {
-        fprintf(stderr, "fleet-supervisor 20 Hz requested_fifo=%d e-stop-file=%s\n",
-                priority, link.estop_path);
+        fprintf(stderr, "fleet-supervisor 20 Hz requested_fifo=%d e-stop-file=%s keep-out-zones=%zu\n",
+                priority, link.estop_path, fleet_map_count);
         if (control_loop(&link, priority) == -1)
             perror("control loop stopped");
         atomic_store(&link.stopped, true);

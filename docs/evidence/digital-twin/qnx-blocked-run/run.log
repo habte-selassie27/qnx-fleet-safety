@@ -1,0 +1,14 @@
+QEMU guest: QNX 8.0.0 x86_64
+Simulation started
+Floor package seed: 2636443283
+0.00s  COMMAND LEASE EXPIRED   separation=2.100 m
+0.20s  ALL OK                  separation=2.100 m
+Obstacle blocks robot=3 with M03 on board: no alternative route, waiting
+operator cleared the blocking pallet after 6.0 s of waiting
+Blocked robot=3 replanned waypoints=1
+Blocked-route delivery verified: M03 waited 6.0 s and was stored after the clear
+Warehouse outcome directions=4 delivered=19 robots_delivered=10
+supervisor pid=44580885
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo.6tPyj7/estop
+telemetry invalid=0 rejected=1
+QNX live scenario checks passed. Logs are in build/qemu-live/run.2PF4uW

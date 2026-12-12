@@ -1,0 +1,65 @@
+{
+  "result": "TIME_LIMIT",
+  "guest": "QNX 8.0.0 x86_64",
+  "sample_count": 840,
+  "simulated_seconds": 41.95,
+  "recorded_seconds": 41.950106777,
+  "trips_by_robot": [
+    2,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "contact_episodes": 0,
+  "host_route_p95_us": 438.833,
+  "host_udp_turnaround_p95_ms": 100.017089,
+  "missions": {
+    "assigned": 20,
+    "completed": 19,
+    "total": 20
+  },
+  "seed": 2636443283,
+  "directions": [
+    "east",
+    "north",
+    "south",
+    "west"
+  ],
+  "congestion_seconds": 29.85000000000029,
+  "obstacle": {
+    "robot": 2,
+    "package": "M03",
+    "at": 4.45,
+    "footprint": [
+      -3.57,
+      -3.9699999999999998,
+      0.24,
+      0.3
+    ],
+    "start": [
+      -2.75,
+      -3.82
+    ],
+    "previous": [
+      [
+        -4.15,
+        -3.82
+      ]
+    ],
+    "route": [
+      [
+        -4.15,
+        -3.82
+      ]
+    ],
+    "blocked": true,
+    "cleared": 10.450000000000001,
+    "replanned": 10.450000000000001
+  }
+}

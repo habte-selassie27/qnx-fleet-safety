@@ -1,0 +1,47 @@
+{
+  "result": "TIME_LIMIT",
+  "guest": "QNX 8.0.0 x86_64",
+  "sample_count": 960,
+  "simulated_seconds": 47.95,
+  "recorded_seconds": 53.828928024,
+  "trips_by_robot": [
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "contact_episodes": 0,
+  "host_route_p95_us": 600.92,
+  "host_udp_turnaround_p95_ms": 100.020097,
+  "missions": {
+    "assigned": 20,
+    "completed": 18,
+    "total": 20
+  },
+  "seed": 132104106,
+  "directions": [
+    "east",
+    "north",
+    "south",
+    "west"
+  ],
+  "congestion_seconds": 24.450000000000212,
+  "walkthrough": {
+    "stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "proximity_stop_separation_m": 0.6399999999999998,
+    "host_observed_blackout_to_watchdog_ms": 99.896805,
+    "deliveries_after_recovery": 10
+  }
+}

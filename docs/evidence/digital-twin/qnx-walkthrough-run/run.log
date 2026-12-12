@@ -1,0 +1,44 @@
+QEMU guest: QNX 8.0.0 x86_64
+Simulation started
+Floor package seed: 132104106
+Walkthrough stage 1
+0.00s  COMMAND LEASE EXPIRED   separation=2.100 m
+0.15s  ALL OK                  separation=2.100 m
+1.71s  WATCHDOG                separation=1.881 m
+1.82s  ALL OK                  separation=1.881 m
+1.89s  WATCHDOG                separation=1.923 m
+7.93s  ALL OK                  separation=1.923 m
+Walkthrough stage 2
+Walkthrough stage 3
+13.93s  COLLISION SLOW          separation=0.910 m
+14.38s  COLLISION STOP          separation=0.640 m
+operator reset the simulated positions for the recovery scenario
+Walkthrough stage 4
+telemetry paused
+15.48s  WATCHDOG                separation=2.100 m
+telemetry resumed
+15.98s  ALL OK                  separation=2.100 m
+External fault requested
+16.83s  COMMAND LEASE EXPIRED   separation=2.100 m
+16.93s  ALL OK                  separation=2.100 m
+17.78s  COMMAND LEASE EXPIRED   separation=1.972 m
+17.83s  ALL OK                  separation=1.972 m
+18.48s  COMMAND LEASE EXPIRED   separation=1.746 m
+18.53s  ALL OK                  separation=1.746 m
+18.98s  MANUAL E-STOP           separation=1.907 m
+guard sent independent STOP; negotiating a fresh session
+21.13s  COMMAND LEASE EXPIRED   separation=1.907 m
+21.58s  MANUAL E-STOP           separation=1.907 m
+Walkthrough stage 5
+24.33s  ALL OK                  separation=1.907 m
+Walkthrough verified: 10 deliveries after recovery
+Warehouse outcome directions=4 delivered=18 robots_delivered=10
+supervisor pid=43237397
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo.9lC73G/estop
+telemetry invalid=0 rejected=1
+supervisor exited; guard requested fallback STOP and is restarting
+supervisor pid=43278357
+fleet-supervisor 20 Hz requested_fifo=0 e-stop-file=/tmp/fleet-demo.9lC73G/estop
+telemetry invalid=0 rejected=1
+telemetry invalid=0 rejected=3
+QNX live scenario checks passed. Logs are in build/qemu-live/run.Ix0L7z

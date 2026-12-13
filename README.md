@@ -37,35 +37,67 @@ Select a robot to inspect its mission, cargo, and commands. In **Inventory**, se
 
 ## Gallery
 
-Screenshots come from the three recorded QNX 8.0 runs in [docs/evidence/replay](docs/evidence/replay), played back in the console. The charts use [docs/evidence/keepout](docs/evidence/keepout/summary.json) and the [timing report](docs/RESULTS.md). Timings are QEMU observations. Select an image to view it at full size.
+Screenshots come from the three recorded QNX 8.0 runs in [docs/evidence/replay](docs/evidence/replay), played back in the console. The charts use [docs/evidence/keepout](docs/evidence/keepout/summary.json) and the [timing report](docs/RESULTS.md). Timings are QEMU observations. Select an image to open the original file.
 
-<table>
-  <tr>
-    <td width="33%" align="center"><a href="docs/gallery/01-overview.jpg"><img src="docs/gallery/01-overview.jpg" alt="Ten robots, one QNX safety supervisor"></a><br><sub>Ten robots, one QNX safety supervisor</sub></td>
-    <td width="33%" align="center"><a href="docs/gallery/02-architecture.jpg"><img src="docs/gallery/02-architecture.jpg" alt="Architecture: planning and safety are separate"></a><br><sub>Architecture: planning and safety are separate</sub></td>
-    <td width="33%" align="center"><a href="docs/gallery/03-proximity-stop.jpg"><img src="docs/gallery/03-proximity-stop.jpg" alt="Proximity STOP at 0.64 m"></a><br><sub>Proximity STOP at 0.64 m</sub></td>
-  </tr>
-  <tr>
-    <td width="33%" align="center"><a href="docs/gallery/04-keepout-stop.jpg"><img src="docs/gallery/04-keepout-stop.jpg" alt="Keep-out STOP at a fixed obstacle"></a><br><sub>Keep-out STOP at a fixed obstacle</sub></td>
-    <td width="33%" align="center"><a href="docs/gallery/05-keepout-results.jpg"><img src="docs/gallery/05-keepout-results.jpg" alt="Keep-out: 20 of 21 fault runs stopped clear"></a><br><sub>Keep-out: 20 of 21 fault runs stopped clear</sub></td>
-    <td width="33%" align="center"><a href="docs/gallery/06-watchdog.jpg"><img src="docs/gallery/06-watchdog.jpg" alt="Telemetry blackout: watchdog STOP"></a><br><sub>Telemetry blackout: watchdog STOP</sub></td>
-  </tr>
-  <tr>
-    <td width="33%" align="center"><a href="docs/gallery/07-guard.jpg"><img src="docs/gallery/07-guard.jpg" alt="Independent guard STOP"></a><br><sub>Independent guard STOP</sub></td>
-    <td width="33%" align="center"><a href="docs/gallery/08-estop-latch.jpg"><img src="docs/gallery/08-estop-latch.jpg" alt="E-stop stays latched after restart"></a><br><sub>E-stop stays latched after restart</sub></td>
-    <td width="33%" align="center"><a href="docs/gallery/09-recovery.jpg"><img src="docs/gallery/09-recovery.jpg" alt="Recovery: 18 of 20 orders, 0 contacts"></a><br><sub>Recovery: 18 of 20 orders, 0 contacts</sub></td>
-  </tr>
-  <tr>
-    <td width="33%" align="center"><a href="docs/gallery/10-blocked-aisle.jpg"><img src="docs/gallery/10-blocked-aisle.jpg" alt="Blocked aisle: planner holds with cargo"></a><br><sub>Blocked aisle: planner holds with cargo</sub></td>
-    <td width="33%" align="center"><a href="docs/gallery/11-detour.jpg"><img src="docs/gallery/11-detour.jpg" alt="Obstacle cleared, route restored"></a><br><sub>Obstacle cleared, route restored</sub></td>
-    <td width="33%" align="center"><a href="docs/gallery/12-inventory.jpg"><img src="docs/gallery/12-inventory.jpg" alt="Inventory from floor to storage slot"></a><br><sub>Inventory from floor to storage slot</sub></td>
-  </tr>
-  <tr>
-    <td width="33%" align="center"><a href="docs/gallery/13-missions.jpg"><img src="docs/gallery/13-missions.jpg" alt="Warehouse mission board"></a><br><sub>Warehouse mission board</sub></td>
-    <td width="33%" align="center"><a href="docs/gallery/14-performance.jpg"><img src="docs/gallery/14-performance.jpg" alt="Performance and recorded QNX timing"></a><br><sub>Performance and recorded QNX timing</sub></td>
-    <td width="33%" align="center"><a href="docs/gallery/15-results.jpg"><img src="docs/gallery/15-results.jpg" alt="Recorded results on QNX 8.0"></a><br><sub>Recorded results on QNX 8.0</sub></td>
-  </tr>
-</table>
+**1. Ten robots, one QNX safety supervisor**
+
+<a href="docs/gallery/01-overview.jpg"><img src="docs/gallery/01-overview.jpg" alt="Ten robots, one QNX safety supervisor" width="100%"></a>
+
+**2. Architecture: planning and safety are separate**
+
+<a href="docs/gallery/02-architecture.jpg"><img src="docs/gallery/02-architecture.jpg" alt="Architecture: planning and safety are separate" width="100%"></a>
+
+**3. Proximity STOP at 0.64 m**
+
+<a href="docs/gallery/03-proximity-stop.jpg"><img src="docs/gallery/03-proximity-stop.jpg" alt="Proximity STOP at 0.64 m" width="100%"></a>
+
+**4. Keep-out STOP at a fixed obstacle**
+
+<a href="docs/gallery/04-keepout-stop.jpg"><img src="docs/gallery/04-keepout-stop.jpg" alt="Keep-out STOP at a fixed obstacle" width="100%"></a>
+
+**5. Keep-out: 20 of 21 fault runs stopped clear**
+
+<a href="docs/gallery/05-keepout-results.jpg"><img src="docs/gallery/05-keepout-results.jpg" alt="Keep-out: 20 of 21 fault runs stopped clear" width="100%"></a>
+
+**6. Telemetry blackout: watchdog STOP**
+
+<a href="docs/gallery/06-watchdog.jpg"><img src="docs/gallery/06-watchdog.jpg" alt="Telemetry blackout: watchdog STOP" width="100%"></a>
+
+**7. Independent guard STOP**
+
+<a href="docs/gallery/07-guard.jpg"><img src="docs/gallery/07-guard.jpg" alt="Independent guard STOP" width="100%"></a>
+
+**8. E-stop stays latched after restart**
+
+<a href="docs/gallery/08-estop-latch.jpg"><img src="docs/gallery/08-estop-latch.jpg" alt="E-stop stays latched after restart" width="100%"></a>
+
+**9. Recovery: 18 of 20 orders, 0 contacts**
+
+<a href="docs/gallery/09-recovery.jpg"><img src="docs/gallery/09-recovery.jpg" alt="Recovery: 18 of 20 orders, 0 contacts" width="100%"></a>
+
+**10. Blocked aisle: planner holds with cargo**
+
+<a href="docs/gallery/10-blocked-aisle.jpg"><img src="docs/gallery/10-blocked-aisle.jpg" alt="Blocked aisle: planner holds with cargo" width="100%"></a>
+
+**11. Obstacle cleared, route restored**
+
+<a href="docs/gallery/11-detour.jpg"><img src="docs/gallery/11-detour.jpg" alt="Obstacle cleared, route restored" width="100%"></a>
+
+**12. Inventory from floor to storage slot**
+
+<a href="docs/gallery/12-inventory.jpg"><img src="docs/gallery/12-inventory.jpg" alt="Inventory from floor to storage slot" width="100%"></a>
+
+**13. Warehouse mission board**
+
+<a href="docs/gallery/13-missions.jpg"><img src="docs/gallery/13-missions.jpg" alt="Warehouse mission board" width="100%"></a>
+
+**14. Performance and recorded QNX timing**
+
+<a href="docs/gallery/14-performance.jpg"><img src="docs/gallery/14-performance.jpg" alt="Performance and recorded QNX timing" width="100%"></a>
+
+**15. Recorded results on QNX 8.0**
+
+<a href="docs/gallery/15-results.jpg"><img src="docs/gallery/15-results.jpg" alt="Recorded results on QNX 8.0" width="100%"></a>
 
 ## System design and architecture
 
@@ -159,6 +191,10 @@ The [timing report](docs/RESULTS.md#idle-and-controlled-load-replay) links paire
 - **Timing in a VM.** Under load, single gaps of over 100 ms between timer wake-ups appeared at either priority, and every later wake-up then counts as late against the original schedule. In the published loaded capture, one 139.6 ms gap at tick 56 accounts for all 184 late wake-ups. The cause of these gaps is unconfirmed. These are VM observations, not hardware deadlines.
 - **Rejection-path latency is NOT RUN.** The wire tests verify that malformed frames are rejected, but how long a rejection takes was not measured.
 - **No learned policy.** The planner uses deterministic A* routing. The keep-out map covers fixed racks, machines and pallets; dynamic obstacles are handled only by the host planner.
+
+## Project history
+
+The QNX supervisor, guard, Linux simulator, and console were written for this hackathon, starting around December 9–10, 2026. The repository was first populated on December 11 with files carried over from an earlier fleet project begun in November 2026: Python orchestration, protocol, and machine-learning code with no QNX component. That code was removed on December 12 and is not part of the QNX supervisor. The one exception is the [C11 collision monitor port](port/README.md): a C11 rewrite of that earlier project's Python collision monitor, whose pinned original its README links.
 
 ## Project resources
 

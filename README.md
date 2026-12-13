@@ -102,33 +102,41 @@ Screenshots come from the three recorded QNX 8.0 runs in [docs/evidence/replay](
 ## System design and architecture
 
 ```mermaid
-flowchart LR
+%%{init: {"theme": "base", "flowchart": {"nodeSpacing": 30, "rankSpacing": 50, "wrappingWidth": 260}, "themeVariables": {"fontSize": "18px", "primaryColor": "#1e293b", "primaryTextColor": "#ffffff", "primaryBorderColor": "#60a5fa", "lineColor": "#3b82f6", "clusterBkg": "#e2e8f0", "clusterBorder": "#475569", "titleColor": "#0f172a", "edgeLabelBackground": "#0f172a"}}}%%
+flowchart TB
+    browser["Browser console<br/>React and Three.js"]
+
     subgraph host["Linux host"]
-        sim["Fleet simulator<br/>Planning, motion, and inventory"]
-        capture["Recorded telemetry<br/>JSONL"]
+        direction TB
         dashboard["Python dashboard server"]
-        sim --> capture
-        capture --> dashboard
-        dashboard -->|Scenario controls| sim
+        sim["Fleet simulator<br/>planning, motion, inventory"]
+        capture["Recorded telemetry<br/>JSONL"]
+        dashboard -->|scenario controls| sim
+        sim -->|frames| capture
+        capture -->|read| dashboard
     end
 
     subgraph guest["QNX 8.0 guest in QEMU"]
-        worker["UDP worker<br/>Validation and I/O"]
+        direction TB
+        worker["UDP worker<br/>validation and I/O"]
         supervisor["Safety decision loop<br/>20 Hz"]
         timer["Native QNX timer pulse"]
         guard["Independent guard process"]
-        worker -->|Accepted snapshot and E-stop state| supervisor
-        timer --> supervisor
-        supervisor -->|Decision snapshot| worker
-        guard -->|Monitors and restarts| supervisor
+        worker <-->|snapshot, E-stop, decision| supervisor
+        timer -->|every 50 ms| supervisor
+        guard -->|monitors and restarts| supervisor
     end
 
-    browser["Browser<br/>React and Three.js"]
-    sim -->|UDP robot telemetry| worker
-    worker -->|UDP OK, SLOW, or STOP| sim
-    guard -->|Independent UDP STOP| sim
-    dashboard -->|GET /state| browser
-    browser -->|POST /control/action| dashboard
+    guest ~~~ host
+    host ~~~ browser
+    dashboard <-->|"GET /state, POST /control/action"| browser
+    worker <-->|"UDP telemetry ⇄ OK, SLOW, STOP"| sim
+    guard -.->|independent UDP STOP| sim
+
+    classDef qnx fill:#14532d,stroke:#4ade80,color:#ffffff
+    classDef stop fill:#7f1d1d,stroke:#f87171,color:#ffffff
+    class worker,supervisor,timer qnx
+    class guard stop
 ```
 
 | Component | Responsibility |

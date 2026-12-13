@@ -33,7 +33,7 @@ python3 host/fleetctl.py bench --ssh "$QNX_GUEST" --load-workers 2
 
 The guest smoke test requires QNX `uname` and either `sha256sum` or OpenSSL. It verifies the OS release, processor architecture, and uploaded checksums before running the contact-library, safety-core, and wire-protocol tests. It also runs the QNX timer replay and checks the SLOW, STOP, watchdog ALL STOP, and recovery decisions. Choose a new capture path for each run. Use `--port` for nonstandard SSH ports and `--known-hosts` to specify a separate file containing the verified guest key. The live UDP and process-failure checks are below. [QNX target uname](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/u/uname-target.html) · [QNX toybox utilities](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/t/toybox.html)
 
-The benchmark requires a clean CSV stream from the target. It checks that the remote OS reports QNX 8.0. Use `--priority 50` to request FIFO on both platforms once both users have scheduling permissions. The process exits with an error if either platform rejects the requested policy.
+The benchmark requires a clean CSV stream from the target. It checks that the remote OS reports QNX 8.0. Use `--priority 50` to request FIFO on both platforms once both users have scheduling permissions. The process exits with an error if either platform rejects the requested policy. Add `--qnx-only` to capture only the guest, for example when the Linux user has no real-time priority limit (`ulimit -r` is 0).
 
 `--load-workers` runs the same number of synthetic load workers alongside each
 replay on its measured OS. A worker alternates a busy batch of 2,000 shell
@@ -176,6 +176,9 @@ default; `--fault-robot` and `--fault-time` choose another) drives at full speed
 toward its nearest fixed obstacle with the host's own clearance check disabled.
 The log records the clearance at the first applied SLOW, the command applied on
 the step that crossed the STOP line, and the closest clearance.
+Set `FLEET_PRIORITY` (1–99) to run the QNX supervisor's decision loop and timer
+pulse at that `SCHED_FIFO` priority; the default, 0, keeps the default policy.
+The UDP worker thread stays at the default priority.
 A simulated operator repositions it 2 s after the QNX STOP, and QNX then
 releases it. The scenario fails if the robot centre comes within 0.31 m of the
 obstacle, where head-on chassis contact begins.
@@ -188,6 +191,15 @@ Measured full-speed faults with seed 17 and varied robots and start times
 | Linux supervisor | two bursty workers on the host | 15 | 15 | 15 | 0.339–0.359 m |
 | QNX 8.0 in QEMU | none | 8 | 8 | 7 | 0.332–0.357 m |
 | QNX 8.0 in QEMU | two bursty workers, as `fleetctl.py --load-workers 2` | 13 | 12 | 11 | 0.296–0.375 m |
+| QNX 8.0 in QEMU, `FLEET_PRIORITY=50` | two bursty workers, same 13 fault robots | 13 | 12 | 13 | 0.297–0.377 m |
+
+Running the decision loop at SCHED_FIFO 50 did not change the loaded outcome
+([summary and raw logs](evidence/keepout-fifo50/summary.json)). R05, the earlier
+failure, stopped at 0.377 m, but R01 reached 0.297 m. These runs logged 21–49
+watchdog STOPs each, against 8–35 at the default priority, so the supervisor
+still often decided on stale telemetry. The UDP worker that accepts telemetry
+stayed at the default priority; whether raising it too closes this gap is not
+yet measured.
 
 One further Linux run was excluded because QNX's robot-separation STOP halted
 the faulted robot before it reached the zone. The loaded QEMU failure is a measured limit: the loaded

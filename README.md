@@ -2,6 +2,8 @@
 
 **A warehouse robotics simulator with an independent safety supervisor running on QNX 8.0.**
 
+The software that plans robot routes should never be the software that decides whether they may move. AFI keeps the two apart.
+
 Ten simulated mobile robots pick up packages, share aisles, and deliver to numbered storage slots. A Linux host plans routes and simulates motion. A separate C supervisor on QNX evaluates the fleet at 20 Hz and returns **OK**, **SLOW**, or **STOP**. The React and Three.js console shows what the planner requested, what QNX allowed, and how the robot moved.
 
 [**Try the browser replay**](https://habte-selassie27.github.io/qnx-fleet-safety/) · [**Watch the demo**](https://youtu.be/Pyp77mDCrlQ) · [**Build and run**](docs/BUILD_AND_RUN.md)
@@ -144,8 +146,19 @@ These commands use GNU Make, a C11 compiler, and Python 3.10+. For frontend chan
 | [Guided safety walkthrough](docs/evidence/replay/full/summary.json) | **18 of 20 orders stored**, including **10 after recovery**, with zero simulated contacts in this run. |
 | [Dynamic obstacle detour](docs/evidence/factory-obstacle/summary.json) | R03 replanned and stored M03. The fleet stored 17 of 20 orders with zero simulated contacts. |
 | [Full-speed fixed-obstacle tests](docs/evidence/keepout/summary.json) | **8 of 8** unloaded guest runs and **12 of 13** guest runs with CPU load stayed clear of simulated contact. The loaded failure reached **0.296 m**, inside the **0.31 m** head-on contact boundary. |
+| [Same loaded tests, supervisor at SCHED_FIFO 50](docs/evidence/keepout-fifo50/summary.json) | **12 of 13** stayed clear again. R05 now stopped at 0.377 m, but R01 reached **0.297 m**. Raising only the decision loop's priority did not change the outcome. |
+| [Loaded timer replay](docs/RESULTS.md#loaded-replay-with-sched_fifo-priority) | With two load workers, p99 period jitter was **259–514 µs at SCHED_FIFO 50** against 4.5–12.3 ms at the default priority, over three runs each. One run at each priority had a single gap over 100 ms; the cause is unconfirmed. |
 
 The [timing report](docs/RESULTS.md#idle-and-controlled-load-replay) links paired Linux and QNX replay captures and separates timer wake-up jitter from decision time. These results describe the recorded simulation and QEMU configurations.
+
+## Known limitations
+
+- **Simulated robots, emulated QNX.** The robots and warehouse are simulated, and QNX 8.0 ran in a QEMU x86-64 guest under software emulation. No physical robot or QNX hardware target was used, and nothing here is safety-certified.
+- **AArch64 is cross-built only.** The AArch64 binaries compile with `qcc`, but every runtime result comes from the x86-64 guest.
+- **Not every fault was stopped.** Under added guest CPU load, 1 of 13 full-speed keep-out runs reached contact at the default priority (0.296 m), and 1 of 13 again at SCHED_FIFO 50 (0.297 m). The 0.31 m contact boundary was never crossed without added load (8 of 8 clear). The UDP worker that accepts telemetry still runs at the default priority; raising it is untested.
+- **Timing in a VM.** Under load, single gaps of over 100 ms between timer wake-ups appeared at either priority, and every later wake-up then counts as late against the original schedule. In the published loaded capture, one 139.6 ms gap at tick 56 accounts for all 184 late wake-ups. The cause of these gaps is unconfirmed. These are VM observations, not hardware deadlines.
+- **Rejection-path latency is NOT RUN.** The wire tests verify that malformed frames are rejected, but how long a rejection takes was not measured.
+- **No learned policy.** The planner uses deterministic A* routing. The keep-out map covers fixed racks, machines and pallets; dynamic obstacles are handled only by the host planner.
 
 ## Project resources
 

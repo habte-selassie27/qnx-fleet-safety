@@ -329,7 +329,7 @@ def bench(args):
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
     args.results.mkdir(parents=True, exist_ok=True)
     batch = Path(tempfile.mkdtemp(prefix=f"{timestamp}_fleet_", dir=args.results))
-    targets = [("linux", False)]
+    targets = [] if args.qnx_only else [("linux", False)]
     if not args.linux_only:
         targets.append(("qemu-x86_64" if args.arch == "x86_64" else "rpi5", True))
     try:
@@ -459,7 +459,10 @@ def main():
     task.add_argument("--load-label", default="no artificial load")
     task.add_argument("--load-workers", type=int, choices=range(5), default=0,
                       help="run up to four bursty CPU load workers on the measured system")
-    task.add_argument("--linux-only", action="store_true")
+    run_on = task.add_mutually_exclusive_group()
+    run_on.add_argument("--linux-only", action="store_true")
+    run_on.add_argument("--qnx-only", action="store_true",
+                        help="capture only the QNX guest, e.g. for a FIFO priority Linux cannot grant")
     task.set_defaults(action=bench)
     task = tasks.add_parser("demo", help="replay a close pass and missing frames")
     ssh_options(task, required=False)

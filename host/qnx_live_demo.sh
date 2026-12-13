@@ -3,6 +3,12 @@ set -euo pipefail
 
 python=${PYTHON:-python3}
 scenario=${FLEET_SCENARIO:-full}
+priority=${FLEET_PRIORITY:-0}
+# Match decimal 0-99 as text: arithmetic would read a leading zero as octal.
+if [[ ! $priority =~ ^(0|[1-9][0-9]?)$ ]]; then
+    echo 'FLEET_PRIORITY must be a SCHED_FIFO priority from 0 to 99 (0 keeps the default policy).' >&2
+    exit 2
+fi
 vm_dir=build/qemu-live
 known_hosts=$vm_dir/known_hosts
 if [[ ! -s $known_hosts ]]; then
@@ -56,7 +62,7 @@ trap 'exit 143' TERM
 "${ssh_command[@]}" \
     "cd ~/.qnx-fleet && echo \$\$ > '$guest_dir/guard.pid' && exec ./fleet-guard \
      10.0.2.15 10.0.2.2 47002 47003 ./fleet-supervisor 10.0.2.15 10.0.2.2 \
-     47000 47001 0 '$guest_dir/estop'" > "$run_dir/guard.log" 2>&1 9>&- &
+     47000 47001 $priority '$guest_dir/estop'" > "$run_dir/guard.log" 2>&1 9>&- &
 guard_ssh=$!
 
 supervisor=

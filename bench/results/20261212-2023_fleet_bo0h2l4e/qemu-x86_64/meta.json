@@ -1,0 +1,12 @@
+{
+  "git_commit": "d46e0c5d158a41b71c5a54d3d5e2796919de5bb0",
+  "working_tree_dirty": true,
+  "host_cpu": "AMD Ryzen 5 5500U with Radeon Graphics",
+  "target": "qemu-x86_64",
+  "qnx_version": "QNX 8.0.0 x86_64",
+  "fifo_priority": null,
+  "period_ns": 50000000,
+  "cpu_load_workers": 2,
+  "cpu_load_pattern": "2000 shell increments, then 10 ms sleep",
+  "load_settings": "two default-priority bursty CPU load workers on the measured OS; supervisor replay at default priority; QEMU 6.2 TCG, 2 vCPUs, 2048 MiB, local SSH"
+}

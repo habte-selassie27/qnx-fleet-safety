@@ -1,0 +1,275 @@
+{
+  "time_utc": "2026-12-12T20:40:41+00:00",
+  "git_head": "d46e0c5d158a41b71c5a54d3d5e2796919de5bb0",
+  "note": "Working tree adds FLEET_PRIORITY to host/qnx_live_demo.sh; supervisor C code unchanged. Run with FLEET_SCENARIO=keepout FLEET_PRIORITY=50 bash host/qnx_live_demo.sh --seed 17 --fault-robot N while two bursty load workers ran in the guest.",
+  "target": "QNX 8.0.0 x86_64, QEMU 6.2 TCG, 1 vCPU, 2048 MiB (build/qemu-live). Timings are VM observations.",
+  "thresholds_m": {
+    "FLEET_KEEPOUT_SLOW_M": 0.5,
+    "FLEET_KEEPOUT_STOP_M": 0.38,
+    "head_on_contact": 0.31
+  },
+  "fault": "host planner fault: full speed 0.85 m/s toward the nearest fixed obstacle, host clearance check disabled; seed 17",
+  "compare_with": "docs/evidence/keepout/summary.json (same 13 fault robots under the same load, supervisor at default priority)",
+  "runs": [
+    {
+      "run": "run.Go4Asr",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R05",
+      "fault_position": [
+        -4.15,
+        -1.72
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.377,
+      "closest_m": 0.377,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 32,
+      "command_lease_expired_events": 41,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.je1ehz",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R03",
+      "fault_position": [
+        -4.15,
+        -3.82
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.377,
+      "closest_m": 0.377,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 44,
+      "command_lease_expired_events": 41,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.RTLjRg",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R04",
+      "fault_position": [
+        4.15,
+        -3.82
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.335,
+      "closest_m": 0.335,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 43,
+      "command_lease_expired_events": 43,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.rKPjjJ",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R03",
+      "fault_position": [
+        -4.15,
+        -3.82
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.335,
+      "closest_m": 0.335,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 39,
+      "command_lease_expired_events": 46,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.coboId",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R04",
+      "fault_position": [
+        4.15,
+        -3.82
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.356,
+      "closest_m": 0.356,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 44,
+      "command_lease_expired_events": 29,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.1bnolg",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R06",
+      "fault_position": [
+        3.82,
+        -1.72
+      ],
+      "start_clearance_m": 0.752,
+      "first_applied_slow_m": 0.412,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.327,
+      "closest_m": 0.327,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 49,
+      "command_lease_expired_events": 41,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.YV7sr9",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R07",
+      "fault_position": [
+        -4.15,
+        1.72
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.314,
+      "closest_m": 0.314,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 25,
+      "command_lease_expired_events": 56,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.r9zuoJ",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R08",
+      "fault_position": [
+        4.15,
+        1.72
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.356,
+      "closest_m": 0.356,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 21,
+      "command_lease_expired_events": 59,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.ScPgzU",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R09",
+      "fault_position": [
+        -4.15,
+        3.82
+      ],
+      "start_clearance_m": 0.42,
+      "first_applied_slow_m": 0.42,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.356,
+      "closest_m": 0.356,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 36,
+      "command_lease_expired_events": 35,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.jTMZoO",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R10",
+      "fault_position": [
+        4.15,
+        3.82
+      ],
+      "start_clearance_m": 0.423,
+      "first_applied_slow_m": 0.423,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.317,
+      "closest_m": 0.317,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 33,
+      "command_lease_expired_events": 39,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.agAsDs",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R04",
+      "fault_position": [
+        4.15,
+        -3.82
+      ],
+      "start_clearance_m": 0.422,
+      "first_applied_slow_m": 0.422,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.337,
+      "closest_m": 0.337,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 24,
+      "command_lease_expired_events": 50,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.Jyi9BP",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R06",
+      "fault_position": [
+        3.99,
+        -1.72
+      ],
+      "start_clearance_m": 0.582,
+      "first_applied_slow_m": 0.454,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.369,
+      "closest_m": 0.369,
+      "released": true,
+      "head_on_contact": false,
+      "watchdog_events": 39,
+      "command_lease_expired_events": 34,
+      "verdict": "PASS"
+    },
+    {
+      "run": "run.raXp6S",
+      "guest_cpu_load": "two bursty guest workers, as in host/fleetctl.py --load-workers 2",
+      "supervisor_priority": "SCHED_FIFO 50 (decision loop and timer pulse; UDP worker at default priority)",
+      "fault_robot": "R01",
+      "fault_position": [
+        0.0,
+        -1.15
+      ],
+      "start_clearance_m": 2.89,
+      "first_applied_slow_m": 0.382,
+      "command_on_step_crossing_stop_line": "SLOW half speed",
+      "stopped_at_m": 0.297,
+      "closest_m": 0.297,
+      "released": true,
+      "head_on_contact": true,
+      "watchdog_events": 41,
+      "command_lease_expired_events": 42,
+      "verdict": "FAIL (contact)"
+    }
+  ]
+}
